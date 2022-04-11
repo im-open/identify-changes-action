@@ -1,0 +1,23 @@
+name: Determines if there are changes
+author: Brady Clifford
+description: Determines if there are changes based on pattern
+# https://github.com/actions/javascript-action
+
+inputs:
+  reference:
+    description: Reference to evaluate for changes
+    required: true
+    default: main
+  pattern:
+    description: If there are any changes with this expression in any path
+    required: false
+  patterns:
+    description:  Identify changes with these defined expressions
+    required: false
+  base-reference:
+    description:  Base reference to compare against
+    required: false
+
+runs:
+  using: 'node16'
+  main: 'dist/index.js'
