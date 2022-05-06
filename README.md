@@ -1,3 +1,5 @@
+[![.github/workflows/increment-version-on-merge.yml](https://github.com/im-enrollment/identify-changes-action/actions/workflows/increment-version-on-merge.yml/badge.svg)](https://github.com/im-enrollment/identify-changes-action/actions/workflows/increment-version-on-merge.yml)
+
 # Identify Changes Action
 
 Determines if there are changes between commits.
