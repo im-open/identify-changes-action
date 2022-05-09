@@ -24,15 +24,15 @@ export default class Pattern {
   #matchedFilename: string | undefined = undefined;
 
   constructor(value: string, expression: RegExp, name?: string) {
-    if (value) throw new TypeError('value cannot be empty');
-    if (expression) throw new TypeError('value cannot be empty');
+    if (!value) throw new TypeError('value cannot be empty');
+    if (!expression) throw new TypeError('value cannot be empty');
 
     this.value = value.trim();
     this.expression = expression;
     this.name = name;
   }
 
-  public idenfityMatch(filename: string | undefined | null): boolean {
+  public isMatch(filename: string | undefined | null): boolean {
     const resolvedFilename = filename?.trim();
     if (!resolvedFilename) return false;
     if (resolvedFilename.match(this.expression) === null) return false;
@@ -45,7 +45,7 @@ export default class Pattern {
     if (this.matchFound) return true;
 
     for (const filename of files) {
-      if (this.idenfityMatch(filename)) return true;
+      if (this.isMatch(filename)) return true;
     }
 
     return this.matchFound;
@@ -66,6 +66,13 @@ export default class Pattern {
   // }
 
   public static for(pattern: string, options?: PatternOptions, name?: string) {
-    return new Pattern(pattern, minimatch.makeRe(pattern, options), name);
+    return new Pattern(
+      pattern,
+      minimatch.makeRe(pattern, {
+        ...DEFAULT_OPTIONS,
+        ...options
+      }),
+      name
+    );
   }
 }
