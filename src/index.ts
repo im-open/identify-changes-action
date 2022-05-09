@@ -1,8 +1,7 @@
 // https://www.npmjs.com/package/@actions/core
 import * as core from '@actions/core';
-import { getLatestRelease, removeAllLineEndings } from './utils';
 import * as github from '@actions/github';
-import minimatch from 'minimatch';
+import Pattern, { PatternOptions } from './Pattern';
 
 const token = core.getInput('github-token', { required: true });
 core.setSecret(token);
@@ -16,135 +15,121 @@ const patternsInput = core.getInput('patterns');
 const typedPatternsInput = core.getInput('typed-patterns');
 const optionsInput = core.getInput('options');
 
-interface Pattern {
-  value: string;
-  expression: RegExp;
+function removeAllLineEndings(json: string) {
+  return json.replaceAll(/\r?\n|\r/g, '');
 }
 
-class Pattern {
-  readonly value: string;
-  readonly expression: RegExp;
-  readonly name: string | undefined;
+function computePatterns(options: PatternOptions): Array<Pattern> {
+  const expressionPattern = expressionInput.trim()
+    ? [new Pattern(expressionInput, new RegExp(expressionInput, 'g' + (options.nocase ? 'i' : '')))]
+    : [];
 
-  constructor(value: string, expression: RegExp, name?: string) {
-    if (value) throw new TypeError('value cannot be empty');
-    if (expression) throw new TypeError('value cannot be empty');
+  const unTypedPatterns =
+    patternsInput
+      ?.split('\n')
+      .filter(pattern => pattern?.trim())
+      .map(pattern => Pattern.for(pattern, options)) ?? [];
 
-    this.value = value.trim();
-    this.expression = expression;
-    this.name = name;
-  }
-
-  public static for(name: string, pattern: string, options?: any) {
-    return new Pattern(pattern, minimatch.makeRe(pattern, options), name);
-  }
-
-  public static for(pattern: string, options?: any) {
-    return new Pattern(pattern, minimatch.makeRe(pattern, options));
-  }
-}
-
-function resolveExpression() {
-  const options = typedPatternsInput ? JSON.parse(removeAllLineEndings(optionsInput)) : DEFAULT_OPTIONS;
-
-  const expressionPattern = expressionInput.trim() ? [
-     new Pattern(expressionInput, new RegExp(expressionInput, 'g' + (options.nocase ? 'i' : '')))
-  ] : [];
-
-  const unTypedPatterns = patternsInput?.split('\n')
-    .filter(pattern => pattern?.trim())
-    .map(pattern => Pattern.for(pattern, options)) ?? [];
-
-  const typedPatternEntries = Object.entries(typedPatternsInput ? JSON.parse(removeAllLineEndings(typedPatternsInput)) : {})
-    .filter(([, pattern]) => pattern.trim())
-    .map(([name, pattern]) => [name, {
-      expression: minimatch.makeRe(pattern, options),
-      value: pattern
-    }]) ?? [];
+  const typedPatternEntries =
+    Object.entries<string>(
+      typedPatternsInput ? JSON.parse(removeAllLineEndings(typedPatternsInput)) : {}
+    )
+      .filter(([, pattern]) => pattern.trim())
+      .map(([name, pattern]) => Pattern.for(pattern, options, name)) ?? [];
 
   return expressionPattern.concat(unTypedPatterns).concat(typedPatternEntries);
 }
 
-async function sanitizeInputs(gitHubRest) {
-  if (!expressionInput && patternsInput && typedPatternsInput)
-      throw new TypeError('A pattern or experssion is required');
-
-  const baseReference = baseReferenceInput ? baseReferenceInput : await getLatestRelease(gitHubRest);
-
-  return {
-    expressionEntries: resolveExpression(),
-    reference: referenceInput || github.context.ref,
-    baseReference
-  };
+function setOutputIfNameExists(name: string | undefined | null, hasChanges: boolean) {
+  if (!name) return;
+  core.setOutput(name, hasChanges);
 }
 
 async function run() {
+  if (!expressionInput && patternsInput && typedPatternsInput)
+    throw new TypeError('A pattern or experssion is required');
+
   try {
+    const octokit = github.getOctokit(token);
 
     const { owner: ownerContext, repo: repoContext } = github.context.repo;
-    const octokit = github.getOctokit(token);
-    const rest = {
-      octokit,
-      owner: ownerInput || ownerContext,
-      repo: repoInput || repoContext
-    };
+    const owner = ownerInput || ownerContext;
+    const repo = repoInput || repoContext;
 
-    const sanitizedInputs = await sanitizeInputs(rest);
-    console.debug('Processed Input', sanitizedInputs);
+    const baseReference = baseReferenceInput
+      ? baseReferenceInput
+      : (await octokit.rest.repos.getLatestRelease({ owner, repo })).data.tag_name;
+    const reference = referenceInput || github.context.ref;
+    const options = typedPatternsInput
+      ? JSON.parse(removeAllLineEndings(optionsInput))
+      : ({} as PatternOptions);
 
-    const { expressionEntries, reference, baseReference, options } = sanitizeInputs;
+    const patterns = computePatterns(options);
+    console.info('Processed Inputs', {
+      reference,
+      baseReference,
+      options,
+      patterns
+    });
 
-    const files = await compareCommitsWithBasehead(reference, baseReference, rest);
+    const { files } = (
+      await octokit.rest.repos.compareCommitsWithBasehead({
+        owner: owner,
+        repo: repo,
+        basehead: `${baseReference}...${reference}`
+      })
+    ).data;
 
-    let hasChanges = false;
-    let identifiedTypedPatterns = [];
+    const filenames =
+      files?.filter(file => file.status != 'unchanged').map(({ filename }) => filename) ?? [];
 
-    for (const { filename } of files) {
-      console.debug(filename);
+    for (const pattern of patterns) {
+      pattern.identifyMatch(filenames);
+      const { name, value, matchFound, matchedFilename } = pattern;
 
-      const identifiedExpressionEntries = expressionEntries
-        .filter(([name, pattern]) => identifiedTypedPatterns.indexOf(name) === -1 && filename.match(pattern.expression));
-
-      if (!identifiedExpressionEntries.length) {
-        core.debug(`No match for file [${filename}]`);
-        continue;
+      if (matchFound) {
+        core.info(
+          `Changes identified for filename ${matchedFilename} ${
+            name && `on ${name}`
+          } with pattern {${value}}`
+        );
+      } else {
+        core.info(`Changes not identified ${name && `on ${name}`} against pattern [${value}]`);
       }
 
-      core.info(`Found match for file [${filename}]`);
-      hasChanges = true;
+      if (core.isDebug()) core.debug(JSON.stringify(pattern));
 
-      if (core.isDebug())
-        identifiedExpressionEntries.forEach(([name, pattern]) => core.debug(`File [${filename} matched on ${name} against expresssion [${pattern.value}]`));
-
-      identifiedTypedPatterns = {
-        ...identifiedTypedPatterns
-        ...(identifiedExpressionEntries)
-      };
+      setOutputIfNameExists(name, matchFound);
     }
 
-    for (const [name, pattern] of expressionEntries) {
-      if (identifiedTypedPatterns.indexOf(name) > 0) {
-        core.notice(`Changes identified ${name && `on ${name}`} with pattern {${pattern.value}}`);
-        core.setOutput(name, true);
-        continue;
-      }
+    const patternMatchCount = patterns.filter(pattern => pattern.matchFound).length;
+    const hasChanges = patternMatchCount > 0;
 
-      if (core.isDebug())
-        core.debug(`Changes not identified on ${name ? name : '...'} against pattern [${pattern.value}]`);
-
-      core.setOutput(name, false);
-    }
-
-    if (hasChanges && !expressionEntries.length) {
-      core.notice(`Changes identified`);
-    }
-
-    if (!hasChanges && !expressionEntries.length) {
+    if (!hasChanges) {
       console.warn(`No changes identified`);
+      return hasChanges;
     }
+
+    if (patternMatchCount < 2) {
+      const pattern = patterns[0];
+      core.notice(
+        `Changes identified in filename [${pattern.matchedFilename}] using pattern [${pattern.value}]`
+      );
+      return hasChanges;
+    }
+
+    // https://github.com/actions/toolkit/tree/main/packages/core
+    await core.summary
+      .addHeading(`Identified Changes - ${github.context.action}`)
+      .addList(
+        patterns.map(
+          ({ value, matchFound, matchedFilename }) =>
+            `${value}: ${matchFound ? matchedFilename : 'no match'}`
+        )
+      )
+      .write();
 
     return hasChanges;
-
   } catch (error) {
     core.setFailed(error.message);
     throw error;
