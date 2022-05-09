@@ -45,17 +45,72 @@ jobs:
       - name: Checkout Action
         uses: actions/checkout@v3
 
+      - name: Test Summary with no ID
+        uses: ./ # Uses an action in the root directory
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          base-reference: v1.0.0
+          reference: v1.0.0-test
+          typed-patterns: |
+            {
+              "tests": "**/**tests.yml",
+              "build": "**/**.js",
+              "readme": "**/**readme.md"
+            }
+
       - name: Should not find changes from patterns
         id: not-find-changes-from-patterns
         uses: ./ # Uses an action in the root directory
         with:
-          token: ${{ secret.GITHUB_TOKEN }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
           base-reference: v1.0.0
           reference: v1.0.0-test
           patterns: |
             ./src/**.cs
-            !src/Pattern.tests.ts
+            src/Pattern.tests.ts
 
       - name: Assert
-        if: steps. not-find-changes-from-patterns.outputs.result == 'false'
+        if: steps.not-find-changes-from-patterns.outputs.result != 'false'
+        run: exit 1
+
+      - name: Should find changes from pattern
+        id: find-changes-from-pattern
+        uses: ./ # Uses an action in the root directory
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          base-reference: v1.0.0
+          reference: v1.0.0-test
+          patterns: |
+            **/**tests.yml
+
+      - run: echo "Outputs [${{ toJSON(steps.find-changes-from-pattern.outputs) }}]"
+
+      - name: Assert
+        if: steps.find-changes-from-pattern.outputs.result != 'true'
+        run: exit 1
+
+      - name: Should find changes from typed patterns
+        id: find-changes-from-typed-patterns
+        uses: ./ # Uses an action in the root directory
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          base-reference: v1.0.0
+          reference: v1.0.0-test
+          typed-patterns: |
+            {
+              "tests": "**/**tests.yml",
+              "build": "**/**.js",
+              "readme": "**/**readme.md"
+            }
+
+      - run: echo "Outputs [${{ toJSON(steps.find-changes-from-typed-patterns.outputs) }}]"
+
+      - name: Assert
+        if: >-
+          ${{
+            steps.find-changes-from-typed-patterns.outputs.result != 'true' ||
+            steps.find-changes-from-typed-patterns.outputs.tests != 'true' ||
+            steps.find-changes-from-typed-patterns.outputs.build != 'true' ||
+            steps.find-changes-from-typed-patterns.outputs.readme != 'false'
+          }}
         run: exit 1
