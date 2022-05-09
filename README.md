@@ -2,7 +2,9 @@
 
 # Identify Changes Action
 
-Determines if there are changes between commits.
+Determines if there are changes based on patterns or expressions against file blobs within the repo.
+
+Utilizes [minmatch](https://www.npmjs.com/package/minimatch) for glob comparisions.
 
 ## Index
 
@@ -19,10 +21,15 @@ Determines if there are changes between commits.
 
 | Parameter | Is Required | Default | Description           |
 | --------- | ----------- | ------- | --------------------- |
-| `reference` | false | `main` | Reference to evaluate for changes. |
-| `pattern`| false | | If there are any changes with this expression in any path |
-| `patterns` | false | | Identify changes with these defined expressions |
-| `base-reference` | false | latest release | Base reference to compare against |
+| `github-token` | false  |  | Token required to compare and identify changes against GitHub repo.|
+| `reference` | true | Current context | Reference to evaluate for changes. |
+| `base-reference` | false | Latest release | Base reference to compare against. |
+| `owner` | false | Current context |  Owner of the repo to compare against. |
+| `repo` | false | Current context |  Repository to compare against. |
+| `expression`| false | | If there are any changes with this regular expression in any path |
+| `patterns` | false | | Identify changes with these defined blob matching patterns |
+| `typed-patterns` | false | | Identify changes with these defined blob matching patterns outputing individual results |
+| `options` | false | `{ nocase: true, nonull: true, matchBase: true, partial: true}` | Options when comparing using blob patterns; see [minmatch](https://github.com/isaacs/minimatch#options). |
 
 ## Outputs
 
@@ -41,18 +48,34 @@ jobs:
       - name: Identify Changes
         uses: im-enrollment/identify-changes-actionn@latest
         with:
+          token: ${{ secret.GITHUB_TOKEN }}
+          patterns: |
+            src/ProjectName
+            !src/ProjectName/**/*.tests.js
+
+        # Step Output Vars
+        outputs.result = 'true' // Are there any changes in any of the patterns provided
+
+      - name: Identify Changes
+        uses: im-enrollment/identify-changes-actionn@latest
+        with:
+          token: ${{ secret.GITHUB_TOKEN }}
           reference: ${{ github.ref_name }}
-          pattern: src/ProjectName
+          expression: *\d+\.tests.js$ 
+
+        # Step Output Vars
+        outputs.result = 'true' // Are there any changes in any of the patterns provided
 
       - name: Identify Multiple Changes
         uses: im-enrollment/identify-changes-actionn@latest
         id: identify-changes
         with:
+          token: ${{ secret.GITHUB_TOKEN }}
           reference: ${{ github.ref_name }}
-          pattern: |
+          typed-patterns: |
             {
-              "projectA": "src/ProjectA",
-              "projectB:" "src/ProjectB",
+              "projectA": "src/ProjectA/**",
+              "projectB:" "src/ProjectB/**",
               "frontEndTests": "src/ProjectA/FrontEnd/*.tests.js",
               "systemTests": "tests/**"
             }
@@ -61,7 +84,7 @@ jobs:
         outputs.result = 'true' // Are there any changes in any of the patterns provided
         outputs.projectA = 'false'
         outputs.projectB = 'true'
-        ...
+        outputs.frontEndTests = 'false'
         outpus.systemTests = 'false'
 ```
 
