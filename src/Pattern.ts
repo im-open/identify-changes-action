@@ -59,11 +59,14 @@ export default class Pattern {
     return this.matchedFilename !== undefined;
   }
 
-  // toJSON() {
-  //   return {
-  //     somethingCool: this.somethingCool,
-  //   }
-  // }
+  toJSON() {
+    return {
+      name: this.name,
+      value: this.value,
+      matchFound: this.matchFound,
+      matchedFilename: this.matchedFilename
+    };
+  }
 
   public static for(pattern: string, options?: PatternOptions, name?: string) {
     return new Pattern(

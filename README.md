@@ -19,24 +19,28 @@ Utilizes [minmatch](https://www.npmjs.com/package/minimatch) for glob comparisio
 
 ## Inputs
 
-| Parameter        | Is Required | Default                                                         | Description                                                                                              |
-| ---------------- | ----------- | --------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| `github-token`   | false       |                                                                 | Token required to compare and identify changes against GitHub repo.                                      |
-| `reference`      | false       | Current context                                                 | Reference to evaluate for changes.                                                                       |
-| `base-reference` | false       | Latest release                                                  | Base reference to compare against.                                                                       |
-| `owner`          | false       | Current context                                                 | Owner of the repo to compare against.                                                                    |
-| `repo`           | false       | Current context                                                 | Repository to compare against.                                                                           |
-| `expression`     | false       |                                                                 | If there are any changes with this regular expression in any path                                        |
-| `patterns`       | false       |                                                                 | Identify changes with these defined blob matching patterns                                               |
-| `typed-patterns` | false       |                                                                 | Identify changes with these defined blob matching patterns outputing individual results                  |
-| `options`        | false       | `{ nocase: true, nonull: true, matchBase: true, partial: true}` | Options when comparing using blob patterns; see [minmatch](https://github.com/isaacs/minimatch#options). |
+| Parameter        | Is Required | Default                                                                                                | Description                                                                                              |
+| ---------------- | ----------- | ------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------- |
+| `github-token`   | false       |                                                                                                        | Token required to compare and identify changes against GitHub repo.                                      |
+| `reference`      | false       | Current context                                                                                        | Reference to evaluate for changes.                                                                       |
+| `base-reference` | false       | Latest release                                                                                         | Base reference to compare against.                                                                       |
+| `owner`          | false       | Current context                                                                                        | Owner of the repo to compare against.                                                                    |
+| `repo`           | false       | Current context                                                                                        | Repository to compare against.                                                                           |
+| `expression`     | false       |                                                                                                        | If there are any changes with this regular expression in any path                                        |
+| `patterns`       | false       |                                                                                                        | Identify changes with these defined blob matching patterns                                               |
+| `typed-patterns` | false       |                                                                                                        | Identify changes with these defined blob matching patterns outputing individual results                  |
+| `options`        | false       | see [action definition](https://github.com/im-enrollment/identify-changes-action/blob/main/action.yml) | Options when comparing using blob patterns; see [minmatch](https://github.com/isaacs/minimatch#options). |
+
+> Additional inputs can be found on the [action definition](https://github.com/im-enrollment/identify-changes-action/blob/main/action.yml)
 
 ## Outputs
 
-| Output   | Description                                              |
-| -------- | -------------------------------------------------------- |
-| `result` | `true` or `false` if any changes were identified         |
-| patterns | For each pattern provided, if there are changes specific |
+| Output      | Description                                                     |
+| ----------- | --------------------------------------------------------------- | --------------------------------------- |
+| `result`    | `true` or `false` if any changes were identified                |
+| patterns... | For each typed-pattern, an output will be produced with a `true | false` value if changes were identified |
+
+> Additional outputs can be found on the [action definition](https://github.com/im-enrollment/identify-changes-action/blob/main/action.yml)
 
 ## Usage Examples
 
@@ -48,7 +52,7 @@ jobs:
       - name: Identify Changes
         uses: im-enrollment/identify-changes-actionn@latest
         with:
-          token: ${{ secret.GITHUB_TOKEN }}
+          token: ${{ secrets.GITHUB_TOKEN }}
           patterns: |
             src/ProjectName
             !src/ProjectName/**/*.tests.js
@@ -59,7 +63,7 @@ jobs:
       - name: Identify Changes
         uses: im-enrollment/identify-changes-actionn@latest
         with:
-          token: ${{ secret.GITHUB_TOKEN }}
+          token: ${{ secrets.GITHUB_TOKEN }}
           reference: ${{ github.ref_name }}
           expression: *\d+\.tests.js$
 
@@ -70,7 +74,7 @@ jobs:
         uses: im-enrollment/identify-changes-actionn@latest
         id: identify-changes
         with:
-          token: ${{ secret.GITHUB_TOKEN }}
+          token: ${{ secrets.GITHUB_TOKEN }}
           reference: ${{ github.ref_name }}
           typed-patterns: |
             {

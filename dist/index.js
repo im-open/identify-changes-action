@@ -1413,10 +1413,10 @@ Support boolean input list: \`true | True | TRUE | false | False | FALSE\``);
       error(message);
     }
     exports.setFailed = setFailed2;
-    function isDebug2() {
+    function isDebug() {
       return process.env["RUNNER_DEBUG"] === "1";
     }
-    exports.isDebug = isDebug2;
+    exports.isDebug = isDebug;
     function debug2(message) {
       command_1.issueCommand("debug", {}, message);
     }
@@ -7561,6 +7561,14 @@ var _Pattern = class {
   get matchFound() {
     return this.matchedFilename !== void 0;
   }
+  toJSON() {
+    return {
+      name: this.name,
+      value: this.value,
+      matchFound: this.matchFound,
+      matchedFilename: this.matchedFilename
+    };
+  }
   static for(pattern, options, name) {
     return new _Pattern(pattern, import_minimatch.default.makeRe(pattern, {
       ...DEFAULT_OPTIONS,
@@ -7588,17 +7596,42 @@ function removeAllLineEndings(json) {
 function computePatterns(options) {
   const expressionPattern = expressionInput.trim() ? [new Pattern(expressionInput, new RegExp(expressionInput, "g" + (options.nocase ? "i" : "")))] : [];
   const unTypedPatterns = patternsInput?.split("\n").filter((pattern) => pattern?.trim()).map((pattern) => Pattern.for(pattern, options)) ?? [];
-  const typedPatternEntries = Object.entries(typedPatternsInput ? JSON.parse(removeAllLineEndings(typedPatternsInput)) : {}).filter(([, pattern]) => pattern.trim()).map(([name, pattern]) => Pattern.for(pattern, options, name)) ?? [];
+  const typedPatternEntries = Object.entries(typedPatternsInput ? JSON.parse(removeAllLineEndings(typedPatternsInput)) : {}).filter(([, pattern]) => pattern.trim() && pattern.toLowerCase() !== "result").map(([name, pattern]) => Pattern.for(pattern, options, name)) ?? [];
   return expressionPattern.concat(unTypedPatterns).concat(typedPatternEntries);
 }
-function setOutputIfNameExists(name, hasChanges) {
-  if (!name)
-    return;
-  core.setOutput(name, hasChanges);
+async function processChanges(filenames, patterns) {
+  for (const pattern of patterns) {
+    pattern.identifyMatch(filenames);
+    const { name, value, matchFound, matchedFilename } = pattern;
+    if (matchFound) {
+      core.info(`Changes identified for filename ${matchedFilename} ${name ? `on ${name} ` : ""}with pattern [${value}]`);
+    } else {
+      core.info(`No changes identified ${name ? `on ${name} ` : ""}against pattern [${value}]`);
+    }
+    core.debug(`Pattern: ${JSON.stringify(pattern)}`);
+    if (!name)
+      continue;
+    core.setOutput(name, matchFound);
+  }
+  const patternMatchCount = patterns.filter((pattern) => pattern.matchFound).length;
+  const hasChanges = patternMatchCount > 0;
+  core.debug(`Patterns Matched ${JSON.stringify(patterns.filter((pattern) => pattern.matchFound))}`);
+  if (!hasChanges) {
+    console.warn(`No changes identified`);
+    return false;
+  }
+  if (patternMatchCount == 1) {
+    const pattern = patterns[0];
+    core.notice(`Changes identified using pattern [${pattern.value}] with matching filename [${pattern.matchedFilename}]`);
+    return true;
+  }
+  await core.summary.addHeading(`Identified Changes${github.context.action.toLowerCase() === "__self" ? "" : `: ${github.context.action}`}`).addList(patterns.map(({ value, matchFound, matchedFilename }) => `${value}: ${matchFound ? matchedFilename : "no match"}`)).write();
+  return true;
 }
 async function run() {
   if (!expressionInput && patternsInput && typedPatternsInput)
     throw new TypeError("A pattern or experssion is required");
+  let hasChanges = false;
   try {
     const octokit = github.getOctokit(token);
     const { owner: ownerContext, repo: repoContext } = github.context.repo;
@@ -7620,35 +7653,13 @@ async function run() {
       basehead: `${baseReference}...${reference}`
     })).data;
     const filenames = files?.filter((file) => file.status != "unchanged").map(({ filename }) => filename) ?? [];
-    for (const pattern of patterns) {
-      pattern.identifyMatch(filenames);
-      const { name, value, matchFound, matchedFilename } = pattern;
-      if (matchFound) {
-        core.info(`Changes identified for filename ${matchedFilename} ${name && `on ${name}`} with pattern {${value}}`);
-      } else {
-        core.info(`Changes not identified ${name && `on ${name}`} against pattern [${value}]`);
-      }
-      if (core.isDebug())
-        core.debug(JSON.stringify(pattern));
-      setOutputIfNameExists(name, matchFound);
-    }
-    const patternMatchCount = patterns.filter((pattern) => pattern.matchFound).length;
-    const hasChanges = patternMatchCount > 0;
-    if (!hasChanges) {
-      console.warn(`No changes identified`);
-      return hasChanges;
-    }
-    if (patternMatchCount < 2) {
-      const pattern = patterns[0];
-      core.notice(`Changes identified in filename [${pattern.matchedFilename}] using pattern [${pattern.value}]`);
-      return hasChanges;
-    }
-    await core.summary.addHeading(`Identified Changes - ${github.context.action}`).addList(patterns.map(({ value, matchFound, matchedFilename }) => `${value}: ${matchFound ? matchedFilename : "no match"}`)).write();
-    return hasChanges;
+    console.debug("Filenames changed", filenames);
+    hasChanges = await processChanges(filenames, patterns);
   } catch (error) {
     core.setFailed(error.message);
     throw error;
   }
+  core.setOutput("result", hasChanges);
 }
 run();
 /*!
