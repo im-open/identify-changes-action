@@ -1,21 +1,38 @@
-name: Determines if there are changes
+name: Identifies any changes between references
 author: Brady Clifford
-description: Determines if there are changes based on pattern
-# https://github.com/actions/javascript-action
+description: Determines if there are changes based on patterns or expressions against file blobs within the repo
 
 inputs:
-  reference:
-    description: Reference to evaluate for changes
+  github-token:
     required: true
-    default: main
-  pattern:
-    description: If there are any changes with this expression in any path
+    description: Token required to compare and identify changes against GitHub repo
+
+  expression:
+    description: If there are any changes with this regular expression in any path
     required: false
+
   patterns:
-    description:  Identify changes with these defined expressions
+    description:  Identify changes with these defined blob matching patterns
     required: false
+
+  typed-patterns:
+    description:  Identify changes with these defined blob matching patterns outputing individual results
+    required: false
+
+  reference:
+    description: Reference to evaluate for changes or fallsback to the current context's reference
+    required: false
+
   base-reference:
-    description:  Base reference to compare against
+    description:  Base reference to compare against or falls back to latest release
+    required: false
+
+  owner:
+    description: Owner of the repo to compare against or falls back to the current context owner
+    required: false
+
+  repo:
+    description: Repository to compare against or falls back to the current context repo
     required: false
 
 runs:

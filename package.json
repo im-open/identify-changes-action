@@ -34,12 +34,15 @@
     ]
   },
   "dependencies": {
-    "@actions/core": "^1.6"
+    "@actions/core": "^1.6",
+    "@actions/github": "^5.0.1",
+    "minimatch": "^5.0.1"
   },
   "devDependencies": {
     "@babel/core": "^7.17",
     "@babel/preset-env": "^7.16",
     "@babel/preset-typescript": "^7.16",
+    "@types/minimatch": "^3.0.5",
     "@typescript-eslint/eslint-plugin": "^5.12",
     "@typescript-eslint/parser": "^5.12",
     "babel-jest": "^27.5",
@@ -49,6 +52,6 @@
     "jest": "^27.5",
     "lint-staged": "^12.3",
     "prettier": "^2.5",
-    "yaml-lint": "^1.2"
+    "yaml-lint": "^1.6"
   }
 }
