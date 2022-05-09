@@ -7518,19 +7518,26 @@ var github = __toESM(require_github());
 
 // src/Pattern.ts
 var import_minimatch = __toESM(require_minimatch());
+var DEFAULT_OPTIONS = {
+  debug: false,
+  dot: true,
+  nocase: true,
+  matchBase: true,
+  patrial: true
+};
 var _matchedFilename;
 var _Pattern = class {
   constructor(value, expression, name) {
     __privateAdd(this, _matchedFilename, void 0);
-    if (value)
+    if (!value)
       throw new TypeError("value cannot be empty");
-    if (expression)
+    if (!expression)
       throw new TypeError("value cannot be empty");
     this.value = value.trim();
     this.expression = expression;
     this.name = name;
   }
-  idenfityMatch(filename) {
+  isMatch(filename) {
     const resolvedFilename = filename?.trim();
     if (!resolvedFilename)
       return false;
@@ -7543,7 +7550,7 @@ var _Pattern = class {
     if (this.matchFound)
       return true;
     for (const filename of files) {
-      if (this.idenfityMatch(filename))
+      if (this.isMatch(filename))
         return true;
     }
     return this.matchFound;
@@ -7555,7 +7562,10 @@ var _Pattern = class {
     return this.matchedFilename !== void 0;
   }
   static for(pattern, options, name) {
-    return new _Pattern(pattern, import_minimatch.default.makeRe(pattern, options), name);
+    return new _Pattern(pattern, import_minimatch.default.makeRe(pattern, {
+      ...DEFAULT_OPTIONS,
+      ...options
+    }), name);
   }
 };
 var Pattern = _Pattern;
