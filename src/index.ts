@@ -79,7 +79,7 @@ async function processChanges(filenames: Array<string>, patterns: Array<Pattern>
     return true;
   }
 
-  // https://github.com/actions/toolkit/tree/main/packages/core
+  // https://github.blog/2022-05-09-supercharging-github-actions-with-job-summaries/
   await core.summary
     .addHeading(
       `Identified Changes${
