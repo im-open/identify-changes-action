@@ -1,6 +1,5 @@
 name: CI - Increment Version on Merge
 on:
-  workflow_dispatch:
   push:
     branches:
       - main
