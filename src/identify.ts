@@ -102,7 +102,7 @@ export default async function identifyChanges(
   core.debug(`Patterns Matched ${patterns.matches.map(pattern => pattern.value).join(', ')}`);
 
   if (!patterns.hasMatches) {
-    console.warn(`No changes identified`);
+    core.warning(`No changes identified`);
     return false;
   }
 

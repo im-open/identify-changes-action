@@ -1429,10 +1429,10 @@ Support boolean input list: \`true | True | TRUE | false | False | FALSE\``);
       command_1.issueCommand("error", utils_1.toCommandProperties(properties), message instanceof Error ? message.toString() : message);
     }
     exports.error = error;
-    function warning(message, properties = {}) {
+    function warning2(message, properties = {}) {
       command_1.issueCommand("warning", utils_1.toCommandProperties(properties), message instanceof Error ? message.toString() : message);
     }
-    exports.warning = warning;
+    exports.warning = warning2;
     function notice2(message, properties = {}) {
       command_1.issueCommand("notice", utils_1.toCommandProperties(properties), message instanceof Error ? message.toString() : message);
     }
@@ -7763,7 +7763,7 @@ ${matchedFilenames.join("\n")}`);
   }
   core.debug(`Patterns Matched ${patterns.matches.map((pattern) => pattern.value).join(", ")}`);
   if (!patterns.hasMatches) {
-    console.warn(`No changes identified`);
+    core.warning(`No changes identified`);
     return false;
   }
   if (patterns.matches.length == 1) {
