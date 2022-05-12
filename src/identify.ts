@@ -64,8 +64,9 @@ export default async function identifyChanges(
 
     if (hasMatches) {
       core.info(
-        `Changes identified for [${resolvedId}:${type}] with pattern [${value}] for filename(s):
-        ${matchedFilenames.join('\n')}`
+        `Changes identified for [${resolvedId}:${type}] with pattern [${value}] for filename(s):\n${matchedFilenames.join(
+          '\n'
+        )}`
       );
     } else {
       core.info(`No changes identified for [${resolvedId}:${type}] with pattern [${value}]`);
@@ -102,7 +103,7 @@ export default async function identifyChanges(
     .addList(
       patterns.matches.map(
         ({ value, hasMatches, firstMatchedFilename }) =>
-          `\`${value}\`: ${hasMatches ? firstMatchedFilename : 'no match'}`
+          `${value}: ${hasMatches ? firstMatchedFilename : 'no match'}`
       )
     )
     .write();
