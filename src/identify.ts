@@ -64,9 +64,8 @@ export default async function identifyChanges(
 
     if (hasMatches) {
       core.info(
-        `Changes identified for [${resolvedId}:${type}] with pattern [${value}] for filename(s): ${matchedFilenames.join(
-          '\n'
-        )}`
+        `Changes identified for [${resolvedId}:${type}] with pattern [${value}] for filename(s):
+        ${matchedFilenames.join('\n')}`
       );
     } else {
       core.info(`No changes identified for [${resolvedId}:${type}] with pattern [${value}]`);
@@ -96,14 +95,14 @@ export default async function identifyChanges(
   // https://github.blog/2022-05-09-supercharging-github-actions-with-job-summaries/
   await core.summary
     .addHeading(
-      `Identified Changes${
-        github.context.action.toLowerCase() === '__self' ? '' : `: ${github.context.action}`
-      }`
+      github.context.action.toLowerCase() === '__self'
+        ? 'Identified Changes'
+        : github.context.action
     )
     .addList(
       patterns.matches.map(
         ({ value, hasMatches, firstMatchedFilename }) =>
-          `${value}: ${hasMatches ? firstMatchedFilename : 'no match'}`
+          `\`${value}\`: ${hasMatches ? firstMatchedFilename : 'no match'}`
       )
     )
     .write();
