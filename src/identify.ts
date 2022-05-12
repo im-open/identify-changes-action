@@ -50,7 +50,7 @@ export function buildPatternsFromInputs({
 
   if (excludePatterns.length)
     builder.excludeByValue(
-      `${UNTYPED_PATTERN_ID}-exclude`,
+      `negate-${UNTYPED_PATTERN_ID}`,
       excludePatterns.length > 1 ? `{${excludePatterns.join(',')}}` : excludePatterns[0]
     );
 
@@ -63,7 +63,7 @@ export function buildPatternsFromInputs({
 
   if (excludeExpressionInput.trim()) {
     builder.excludeByExpression(
-      `${EXPRESSION_ID}-exclude`,
+      `negate${EXPRESSION_ID}`,
       excludeExpressionInput,
       new RegExp(excludeExpressionInput, 'g' + (options.nocase ? 'i' : ''))
     );
