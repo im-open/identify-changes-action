@@ -128,33 +128,36 @@ test('should find files in patterns from list of files but not others', () => {
   expect(pattern3.hasMatches).toBeFalsy();
 });
 
-// test('should find files in patterns but exclude others', () => {
-//   const builder = new PatternsBuilder();
-//   builder.includeByValue('testId1', './testFolder1/**/*.test.js');
-//   builder.includeByValue('testId2', './testFolder2/**/*.test.js');
-//   builder.excludeByValue('testId4', './**/exclude.test.js');
-//
-//   const patterns = builder.build();
-//   patterns.identify([
-//     './testFolder1/something.test.js',
-//     './testFolder1/abc/another.test.js',
-//     './testFolder1/exclude.test.js',
-//     './testFolder2/abc/another.test.js'
-//   ]);
-//
-//   console.log(JSON.stringify(patterns))
-//
-//   expect(patterns.hasMatches).toBeTruthy();
-//   expect([...patterns]).toHaveLength(3);
-//   expect(patterns.includes).toHaveLength(2);
-//   expect(patterns.excludes).toHaveLength(1);
-//   expect(patterns.matches).toHaveLength(2);
-//
-//   const [[,pattern1], [id, pattern2], [,pattern3]] = patterns;
-//   expect(id).toBe('testId2');
-//   expect(pattern1.matchedFilenames).toEqual(['./testFolder1/something.test.js', './testFolder1/abc/another.test.js']);
-//   expect(pattern2.matchedFilenames).toEqual(['./testFolder2/abc/another.test.js']);
-//   expect(pattern3.matchedFilenames).toEqual(['./testFolder1/exclude.test.js']);
-//   expect(pattern3.hasMatches).toBeTruthy();
-//   expect(pattern3.isInclude).toBeFalsy();
-// });
+test('should find files in patterns but exclude others', () => {
+  const builder = new PatternsBuilder();
+  builder.includeByValue('testId1', './testFolder1/**/*.test.js');
+  builder.includeByValue('testId2', './testFolder2/**/*.test.js');
+  builder.excludeByValue('testId4', './**/exclude.test.js');
+
+  const patterns = builder.build();
+  patterns.identify([
+    './testFolder1/something.test.js',
+    './testFolder1/abc/another.test.js',
+    './testFolder1/exclude.test.js',
+    './testFolder2/abc/another.test.js'
+  ]);
+
+  console.log(JSON.stringify(patterns));
+
+  expect(patterns.hasMatches).toBeTruthy();
+  expect([...patterns]).toHaveLength(3);
+  expect(patterns.includes).toHaveLength(2);
+  expect(patterns.excludes).toHaveLength(1);
+  expect(patterns.matches).toHaveLength(2);
+
+  const [[, pattern1], [id, pattern2], [, pattern3]] = patterns;
+  expect(id).toBe('testId2');
+  expect(pattern1.matchedFilenames).toEqual([
+    './testFolder1/something.test.js',
+    './testFolder1/abc/another.test.js'
+  ]);
+  expect(pattern2.matchedFilenames).toEqual(['./testFolder2/abc/another.test.js']);
+  expect(pattern3.matchedFilenames).toEqual(['./testFolder1/exclude.test.js']);
+  expect(pattern3.hasMatches).toBeTruthy();
+  expect(pattern3.isInclude).toBeFalsy();
+});

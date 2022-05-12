@@ -14,6 +14,8 @@ type PatternInputs = {
   expressionInput: string;
   patternInput: string;
   typedPatternsInput: string;
+  excludeExpressionInput: string;
+  excludePatternInput: string;
   optionsInput: string;
 };
 
@@ -21,6 +23,8 @@ export function buildPatternsFromInputs({
   expressionInput,
   patternInput,
   typedPatternsInput,
+  excludeExpressionInput,
+  excludePatternInput,
   optionsInput
 }: PatternInputs): Patterns {
   const options = optionsInput ? JSON.parse(removeAllLineEndings(optionsInput)) : {};
@@ -41,12 +45,29 @@ export function buildPatternsFromInputs({
       untypedPatterns.length > 1 ? `{${untypedPatterns.join(',')}}` : untypedPatterns[0]
     );
 
+  const excludePatterns =
+    excludePatternInput?.split('\n').filter(patternValue => patternValue?.trim()) ?? [];
+
+  if (excludePatterns.length)
+    builder.excludeByValue(
+      `${UNTYPED_PATTERN_ID}-exclude`,
+      excludePatterns.length > 1 ? `{${excludePatterns.join(',')}}` : excludePatterns[0]
+    );
+
   if (expressionInput.trim())
     builder.includeByExpression(
       EXPRESSION_ID,
       expressionInput,
       new RegExp(expressionInput, 'g' + (options.nocase ? 'i' : ''))
     );
+
+  if (excludeExpressionInput.trim()) {
+    builder.excludeByExpression(
+      `${EXPRESSION_ID}-exclude`,
+      excludeExpressionInput,
+      new RegExp(excludeExpressionInput, 'g' + (options.nocase ? 'i' : ''))
+    );
+  }
 
   return builder.build();
 }
@@ -74,7 +95,7 @@ export default async function identifyChanges(
 
     core.debug(`Pattern executed [${id}]: ${JSON.stringify(pattern)}`);
 
-    if (!isInclude || excludedIdsAsOutput.indexOf(id) > -1) continue;
+    if (!isInclude || excludedIdsAsOutput.includes(id)) continue;
     core.setOutput(id, hasMatches);
   }
 
