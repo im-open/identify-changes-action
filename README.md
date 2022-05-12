@@ -6,6 +6,8 @@ Determines if there are changes based on patterns or expressions against file bl
 
 Utilizes [minmatch](https://www.npmjs.com/package/minimatch) for glob comparisions.
 
+> See https://datacadamia.com/lang/regexp/glob for help in pattern syntax
+
 ## Index
 
 - [Inputs](#inputs)
@@ -21,14 +23,13 @@ Utilizes [minmatch](https://www.npmjs.com/package/minimatch) for glob comparisio
 
 | Parameter        | Is Required | Default                                                                                                | Description                                                                                              |
 | ---------------- | ----------- | ------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------- |
-| `github-token`   | false       |                                                                                                        | Token required to compare and identify changes against GitHub repo.                                      |
+| `github-token`   | true        |                                                                                                        | Token required to compare and identify changes against GitHub repo.                                      |
 | `reference`      | false       | Current context                                                                                        | Reference to evaluate for changes.                                                                       |
 | `base-reference` | false       | Latest release                                                                                         | Base reference to compare against.                                                                       |
 | `owner`          | false       | Current context                                                                                        | Owner of the repo to compare against.                                                                    |
 | `repo`           | false       | Current context                                                                                        | Repository to compare against.                                                                           |
-| `expression`     | false       |                                                                                                        | If there are any changes with this regular expression in any path                                        |
-| `patterns`       | false       |                                                                                                        | Identify changes with these defined blob matching patterns                                               |
-| `typed-patterns` | false       |                                                                                                        | Identify changes with these defined blob matching patterns outputing individual results                  |
+| `pattern`        | false       |                                                                                                        | Identify changes with defined blob matching pattern. Can supply multiple on seperate lines.              |
+| `patterns`       | false       |                                                                                                        | Identify changes with these defined blob matching patterns outputing individual results                  |
 | `options`        | false       | see [action definition](https://github.com/im-enrollment/identify-changes-action/blob/main/action.yml) | Options when comparing using blob patterns; see [minmatch](https://github.com/isaacs/minimatch#options). |
 
 > Additional inputs can be found on the [action definition](https://github.com/im-enrollment/identify-changes-action/blob/main/action.yml)
@@ -36,9 +37,9 @@ Utilizes [minmatch](https://www.npmjs.com/package/minimatch) for glob comparisio
 ## Outputs
 
 | Output      | Description                                                     |
-| ----------- | --------------------------------------------------------------- | --------------------------------------- |
+| ----------- | --------------------------------------------------------------- | ---------------------------------- |
 | `result`    | `true` or `false` if any changes were identified                |
-| patterns... | For each typed-pattern, an output will be produced with a `true | false` value if changes were identified |
+| patterns... | For each typed-pattern, an output will be produced with a `true | false` value if changes identified |
 
 > Additional outputs can be found on the [action definition](https://github.com/im-enrollment/identify-changes-action/blob/main/action.yml)
 
@@ -53,22 +54,14 @@ jobs:
         uses: im-enrollment/identify-changes-actionn@latest
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
-          patterns: |
-            src/ProjectName
-            !src/ProjectName/**/*.tests.js
+          patterns: | # concatenates patterns into {src/ProjectName/**,src/ProjectName2/**}
+            src/ProjectName/**
+            src/ProjectName2/**
 
         # Step Output Vars
-        outputs.result = 'true' // Are there any changes in any of the patterns provided
+        outputs.result = 'true'
 
-      - name: Identify Changes
-        uses: im-enrollment/identify-changes-actionn@latest
-        with:
-          token: ${{ secrets.GITHUB_TOKEN }}
-          reference: ${{ github.ref_name }}
-          expression: *\d+\.tests.js$
-
-        # Step Output Vars
-        outputs.result = 'true' // Are there any changes in any of the patterns provided
+      # ----------------------------------
 
       - name: Identify Multiple Changes
         uses: im-enrollment/identify-changes-actionn@latest

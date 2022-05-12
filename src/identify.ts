@@ -1,0 +1,111 @@
+import * as core from '@actions/core';
+import * as github from '@actions/github';
+import Patterns, { PatternsBuilder } from './Patterns';
+
+export const EXPRESSION_ID = '__expression';
+export const UNTYPED_PATTERN_ID = '__untypedPattern';
+const excludedIdsAsOutput = [EXPRESSION_ID, UNTYPED_PATTERN_ID];
+
+function removeAllLineEndings(json: string) {
+  return json.replaceAll(/\r?\n|\r/g, '');
+}
+
+type PatternInputs = {
+  expressionInput: string;
+  patternInput: string;
+  typedPatternsInput: string;
+  optionsInput: string;
+};
+
+export function buildPatternsFromInputs({
+  expressionInput,
+  patternInput,
+  typedPatternsInput,
+  optionsInput
+}: PatternInputs): Patterns {
+  const options = optionsInput ? JSON.parse(removeAllLineEndings(optionsInput)) : {};
+
+  const typedPatternEntries = Object.entries<string>(
+    typedPatternsInput ? JSON.parse(removeAllLineEndings(typedPatternsInput)) : {}
+  ).filter(([, pattern]) => pattern.trim() && pattern.toLowerCase() !== 'result');
+
+  const builder = new PatternsBuilder(options);
+  builder.includes(typedPatternEntries);
+
+  const untypedPatterns =
+    patternInput?.split('\n').filter(patternValue => patternValue?.trim()) ?? [];
+
+  if (untypedPatterns.length)
+    builder.includeByValue(
+      UNTYPED_PATTERN_ID,
+      untypedPatterns.length > 1 ? `{${untypedPatterns.join(',')}}` : untypedPatterns[0]
+    );
+
+  if (expressionInput.trim())
+    builder.includeByExpression(
+      EXPRESSION_ID,
+      expressionInput,
+      new RegExp(expressionInput, 'g' + (options.nocase ? 'i' : ''))
+    );
+
+  return builder.build();
+}
+
+export default async function identifyChanges(
+  filenames: Array<string>,
+  patterns: Patterns
+): Promise<boolean> {
+  patterns.identify(filenames);
+
+  for (const pattern of patterns) {
+    const [id, { value, type, isInclude, hasMatches, matchedFilenames }] = pattern;
+
+    if (hasMatches) {
+      core.info(
+        `Changes identified for ${id.replace(
+          '__',
+          ''
+        )} with ${type} pattern [${value}] for filename(s): ${matchedFilenames.join('\n')}`
+      );
+    } else {
+      core.info(`No changes identified ${id ? `on ${id} ` : ''}against ${type} pattern [${value}]`);
+    }
+
+    core.debug(`Pattern ${id}: ${JSON.stringify(pattern)}`);
+
+    if (!isInclude || excludedIdsAsOutput.indexOf(id) > -1) continue;
+    core.setOutput(id, hasMatches);
+  }
+
+  core.debug(`Patterns Matched ${JSON.stringify(patterns.matches)}`);
+
+  if (!patterns.hasMatches) {
+    console.warn(`No changes identified`);
+    return false;
+  }
+
+  if (patterns.matches.length == 1) {
+    const pattern = patterns.firstMatch();
+    core.notice(
+      `Changes identified using pattern [${pattern.value}] with matching filename [${pattern.firstMatchedFilename}]`
+    );
+    return true;
+  }
+
+  // https://github.blog/2022-05-09-supercharging-github-actions-with-job-summaries/
+  await core.summary
+    .addHeading(
+      `Identified Changes${
+        github.context.action.toLowerCase() === '__self' ? '' : `: ${github.context.action}`
+      }`
+    )
+    .addList(
+      patterns.matches.map(
+        ({ type, value, hasMatches, firstMatchedFilename }) =>
+          `${value} [${type}]: ${hasMatches ? firstMatchedFilename : 'no match'}`
+      )
+    )
+    .write();
+
+  return true;
+}

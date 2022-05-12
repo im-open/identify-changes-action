@@ -1,81 +1,70 @@
-import minimatch from 'minimatch';
-
-export type PatternOptions = {
-  debug: boolean;
-  dot: boolean;
-  nocase: boolean;
-  matchBase: boolean;
-  patrial: boolean;
-};
-
-export const DEFAULT_OPTIONS: PatternOptions = {
-  debug: false,
-  dot: true,
-  nocase: true,
-  matchBase: true,
-  patrial: true
-};
+export enum PatternType {
+  INCLUDE = 'include',
+  EXCLUDE = 'exclude'
+}
 
 export default class Pattern {
-  public readonly value: string;
-  public readonly expression: RegExp;
-  public readonly name: string | undefined;
+  readonly value: string;
+  readonly expression: RegExp;
+  readonly type: PatternType;
+  readonly #matchedFilenames: string[];
 
-  #matchedFilename: string | undefined = undefined;
+  #hasIdentified = false;
+  #hasMatches = false;
 
-  constructor(value: string, expression: RegExp, name?: string) {
+  constructor(value: string, expression: RegExp, type: PatternType = PatternType.INCLUDE) {
     if (!value) throw new TypeError('value cannot be empty');
     if (!expression) throw new TypeError('value cannot be empty');
 
     this.value = value.trim();
     this.expression = expression;
-    this.name = name;
+    this.type = type;
+    this.#matchedFilenames = [];
   }
 
-  public isMatch(filename: string | undefined | null): boolean {
+  isMatch(filename: string | undefined | null): boolean {
     const resolvedFilename = filename?.trim();
     if (!resolvedFilename) return false;
-    if (resolvedFilename.match(this.expression) === null) return false;
-
-    this.#matchedFilename = resolvedFilename;
-    return true;
+    return resolvedFilename.match(this.expression) !== null;
   }
 
-  public identifyMatch(files: Array<string>) {
-    if (this.matchFound) return true;
-
-    for (const filename of files) {
-      if (this.isMatch(filename)) return true;
+  identify(filenames: string[]): boolean {
+    for (const filename of filenames.filter(filename => filename)) {
+      if (!this.isMatch(filename)) continue;
+      this.#matchedFilenames.push(filename.trim());
     }
 
-    return this.matchFound;
+    this.#hasIdentified = true;
+
+    this.#hasMatches = this.#matchedFilenames.length > 0;
+    return this.#hasMatches;
   }
 
-  public get matchedFilename() {
-    return this.#matchedFilename;
+  get isInclude() {
+    return this.type === PatternType.INCLUDE;
   }
 
-  public get matchFound() {
-    return this.matchedFilename !== undefined;
+  get hasMatches() {
+    if (!this.#hasIdentified) throw new TypeError('Must first identify matches');
+    return this.#hasMatches;
+  }
+
+  get matchedFilenames() {
+    if (!this.#hasIdentified) throw new TypeError('Must first identify matches');
+    return this.#matchedFilenames;
+  }
+
+  get firstMatchedFilename(): string {
+    if (!this.#hasIdentified) throw new TypeError('Must first identify matches');
+    return this.matchedFilenames[0];
   }
 
   toJSON() {
     return {
-      name: this.name,
+      type: this.type,
       value: this.value,
-      matchFound: this.matchFound,
-      matchedFilename: this.matchedFilename
+      matchFound: this.hasMatches,
+      matchedFilenames: this.#matchedFilenames
     };
-  }
-
-  public static for(pattern: string, options?: PatternOptions, name?: string) {
-    return new Pattern(
-      pattern,
-      minimatch.makeRe(pattern, {
-        ...DEFAULT_OPTIONS,
-        ...options
-      }),
-      name
-    );
   }
 }

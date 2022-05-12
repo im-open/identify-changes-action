@@ -11,17 +11,21 @@ inputs:
     description: If there are any changes with this regular expression in any path
     required: false
 
-  patterns:
+  pattern:
     description: Identify changes with these defined blob matching patterns
     required: false
 
-  # exclude-patterns:
-  #   description: Exclude any changes from these blob matching patterns
-  #   required: false
+  patterns:
+    description: Identify changes with these defined blob matching patterns outputing individual results
+    required: false
 
-  # exclude-expression:
-  #   description: Exclude any changes from this regular expression
-  #   required: false
+  exclude-expression:
+    description: Exclude any changes from this regular expression
+    required: false
+
+  exclude-patterns:
+    description: Exclude any changes from these blob matching patterns
+    required: false
 
   options:
     description: customize options when comparing using blob patterns; see https://github.com/isaacs/minimatch#options
@@ -34,10 +38,6 @@ inputs:
         "patrial": true,
         "debug": false
       }
-
-  typed-patterns:
-    description: Identify changes with these defined blob matching patterns outputing individual results
-    required: false
 
   reference:
     description: Reference to evaluate for changes or fallsback to the current context's reference

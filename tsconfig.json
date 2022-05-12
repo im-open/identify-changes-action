@@ -5,7 +5,7 @@
     "outDir": "./dist",
     "rootDir": ".",
     "noEmit": true,
-    "lib": "ESNext",
+    "lib": ["ESNext"],
     "downlevelIteration": true,
     "strict": true,
     "moduleResolution": "node",
