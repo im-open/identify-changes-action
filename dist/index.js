@@ -7696,6 +7696,9 @@ var Patterns = class {
       patterns: Object.fromEntries(__privateGet(this, _patterns2))
     };
   }
+  toString() {
+    return __privateGet(this, _patterns2).map(([, pattern]) => `${pattern.type}:${pattern.value}`).join(", ");
+  }
 };
 _patterns2 = new WeakMap();
 _hasIdentified2 = new WeakMap();
@@ -7729,17 +7732,18 @@ async function identifyChanges(filenames, patterns) {
   patterns.identify(filenames);
   for (const pattern of patterns) {
     const [id, { value, type, isInclude, hasMatches, matchedFilenames }] = pattern;
+    const resolvedId = id.replace("__", "");
     if (hasMatches) {
-      core.info(`Changes identified for ${id.replace("__", "")} with ${type} pattern [${value}] for filename(s): ${matchedFilenames.join("\n")}`);
+      core.info(`Changes identified for [${resolvedId}:${type}] with pattern [${value}] for filename(s): ${matchedFilenames.join("\n")}`);
     } else {
-      core.info(`No changes identified ${id ? `on ${id} ` : ""}against ${type} pattern [${value}]`);
+      core.info(`No changes identified for [${resolvedId}:${type}] with pattern [${value}]`);
     }
-    core.debug(`Pattern ${id}: ${JSON.stringify(pattern)}`);
+    core.debug(`Pattern executed [${id}]: ${JSON.stringify(pattern)}`);
     if (!isInclude || excludedIdsAsOutput.indexOf(id) > -1)
       continue;
     core.setOutput(id, hasMatches);
   }
-  core.debug(`Patterns Matched ${JSON.stringify(patterns.matches)}`);
+  core.debug(`Patterns Matched ${patterns.matches.map((pattern) => pattern.value).join(", ")}`);
   if (!patterns.hasMatches) {
     console.warn(`No changes identified`);
     return false;
@@ -7749,7 +7753,7 @@ async function identifyChanges(filenames, patterns) {
     core.notice(`Changes identified using pattern [${pattern.value}] with matching filename [${pattern.firstMatchedFilename}]`);
     return true;
   }
-  await core.summary.addHeading(`Identified Changes${github.context.action.toLowerCase() === "__self" ? "" : `: ${github.context.action}`}`).addList(patterns.matches.map(({ type, value, hasMatches, firstMatchedFilename }) => `${value} [${type}]: ${hasMatches ? firstMatchedFilename : "no match"}`)).write();
+  await core.summary.addHeading(`Identified Changes${github.context.action.toLowerCase() === "__self" ? "" : `: ${github.context.action}`}`).addList(patterns.matches.map(({ value, hasMatches, firstMatchedFilename }) => `${value}: ${hasMatches ? firstMatchedFilename : "no match"}`)).write();
   return true;
 }
 

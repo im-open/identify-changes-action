@@ -45,7 +45,7 @@ jobs:
       - name: Checkout Action
         uses: actions/checkout@v3
 
-      - name: Test Summary with no ID
+      - name: Test Summary with no action ID
         uses: ./ # Uses an action in the root directory
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
@@ -82,8 +82,7 @@ jobs:
           reference: v1.0.0-test
           pattern: |
             **/**tests.yml
-
-      - run: echo "Outputs [${{ toJSON(steps.find-changes-from-pattern.outputs) }}]"
+            **/**/*.js*
 
       - name: Assert
         if: steps.find-changes-from-pattern.outputs.result != 'true'
@@ -96,7 +95,7 @@ jobs:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           base-reference: v1.0.0
           reference: v1.0.0-test
-          pattern: |
+          patterns: |
             {
               "tests": "**/**tests.yml",
               "build": "**/**.js",

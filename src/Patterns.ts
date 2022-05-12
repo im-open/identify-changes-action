@@ -133,4 +133,8 @@ export default class Patterns implements Iterable<[id: string, pattern: Pattern]
       patterns: Object.fromEntries(this.#patterns)
     };
   }
+
+  toString() {
+    return this.#patterns.map(([, pattern]) => `${pattern.type}:${pattern.value}`).join(', ');
+  }
 }

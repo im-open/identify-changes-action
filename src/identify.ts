@@ -60,24 +60,25 @@ export default async function identifyChanges(
   for (const pattern of patterns) {
     const [id, { value, type, isInclude, hasMatches, matchedFilenames }] = pattern;
 
+    const resolvedId = id.replace('__', '');
+
     if (hasMatches) {
       core.info(
-        `Changes identified for ${id.replace(
-          '__',
-          ''
-        )} with ${type} pattern [${value}] for filename(s): ${matchedFilenames.join('\n')}`
+        `Changes identified for [${resolvedId}:${type}] with pattern [${value}] for filename(s): ${matchedFilenames.join(
+          '\n'
+        )}`
       );
     } else {
-      core.info(`No changes identified ${id ? `on ${id} ` : ''}against ${type} pattern [${value}]`);
+      core.info(`No changes identified for [${resolvedId}:${type}] with pattern [${value}]`);
     }
 
-    core.debug(`Pattern ${id}: ${JSON.stringify(pattern)}`);
+    core.debug(`Pattern executed [${id}]: ${JSON.stringify(pattern)}`);
 
     if (!isInclude || excludedIdsAsOutput.indexOf(id) > -1) continue;
     core.setOutput(id, hasMatches);
   }
 
-  core.debug(`Patterns Matched ${JSON.stringify(patterns.matches)}`);
+  core.debug(`Patterns Matched ${patterns.matches.map(pattern => pattern.value).join(', ')}`);
 
   if (!patterns.hasMatches) {
     console.warn(`No changes identified`);
@@ -101,8 +102,8 @@ export default async function identifyChanges(
     )
     .addList(
       patterns.matches.map(
-        ({ type, value, hasMatches, firstMatchedFilename }) =>
-          `${value} [${type}]: ${hasMatches ? firstMatchedFilename : 'no match'}`
+        ({ value, hasMatches, firstMatchedFilename }) =>
+          `${value}: ${hasMatches ? firstMatchedFilename : 'no match'}`
       )
     )
     .write();
