@@ -7735,7 +7735,7 @@ async function identifyChanges(filenames, patterns) {
     const resolvedId = id.replace("__", "");
     if (hasMatches) {
       core.info(`Changes identified for [${resolvedId}:${type}] with pattern [${value}] for filename(s):
-        ${matchedFilenames.join("\n")}`);
+${matchedFilenames.join("\n")}`);
     } else {
       core.info(`No changes identified for [${resolvedId}:${type}] with pattern [${value}]`);
     }
@@ -7754,7 +7754,7 @@ async function identifyChanges(filenames, patterns) {
     core.notice(`Changes identified using pattern [${pattern.value}] with matching filename [${pattern.firstMatchedFilename}]`);
     return true;
   }
-  await core.summary.addHeading(github.context.action.toLowerCase() === "__self" ? "Identified Changes" : github.context.action).addList(patterns.matches.map(({ value, hasMatches, firstMatchedFilename }) => `\`${value}\`: ${hasMatches ? firstMatchedFilename : "no match"}`)).write();
+  await core.summary.addHeading(github.context.action.toLowerCase() === "__self" ? "Identified Changes" : github.context.action).addList(patterns.matches.map(({ value, hasMatches, firstMatchedFilename }) => `${value}: ${hasMatches ? firstMatchedFilename : "no match"}`)).write();
   return true;
 }
 
