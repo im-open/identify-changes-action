@@ -33,18 +33,18 @@ export class PatternsBuilder {
     return this.#patterns.entries();
   }
 
-  include(id: string, pattern: Pattern) {
+  add(id: string, pattern: Pattern) {
     if (!id) throw new TypeError('id missing');
     if (this.#patterns.has(id)) throw new TypeError(`id of [${id}] already exists`);
     return this.#patterns.set(id, pattern);
   }
 
   includeByExpression(id: string, value: string, expression: RegExp) {
-    return this.include(id, new Pattern(value, expression, PatternType.INCLUDE));
+    return this.add(id, new Pattern(value, expression, PatternType.INCLUDE));
   }
 
   includeByValue(id: string, value: string) {
-    return this.include(id, PatternsBuilder.#for(value, this.options));
+    return this.add(id, PatternsBuilder.#for(value, this.options));
   }
 
   includes(entries: [id: string, patternValue: string][]) {
@@ -56,8 +56,13 @@ export class PatternsBuilder {
     this.#patterns = new Map([...this.#patterns, ...resolvedEntries]);
   }
 
-  // exclude()
-  // excludes()
+  excludeByExpression(id: string, value: string, expression: RegExp) {
+    return this.add(id, new Pattern(value, expression, PatternType.EXCLUDE));
+  }
+
+  excludeByValue(id: string, value: string) {
+    return this.add(id, PatternsBuilder.#for(value, this.options, PatternType.EXCLUDE));
+  }
 
   static #for(
     patternValue: string,
@@ -86,18 +91,6 @@ export default class Patterns implements Iterable<[id: string, pattern: Pattern]
     this.#patterns = patterns;
   }
 
-  identify(filenames: string[]): boolean {
-    // filter out filenames that are excluded
-
-    for (const [, pattern] of this.#patterns.filter(([, pattern]) => pattern.isInclude)) {
-      pattern.identify(filenames);
-      if (pattern.hasMatches) this.#hasMatches = true;
-    }
-
-    this.#hasIdentified = true;
-    return this.#hasMatches;
-  }
-
   firstMatch(): Pattern {
     if (!this.#hasIdentified) throw new TypeError('Must first identify matches');
     const [pattern] = this.matches;
@@ -114,11 +107,24 @@ export default class Patterns implements Iterable<[id: string, pattern: Pattern]
 
   get matches(): Pattern[] {
     if (!this.#hasIdentified) throw new TypeError('Must first identify matches');
-    return this.#patterns.filter(([, pattern]) => pattern.hasMatches).map(([, pattern]) => pattern);
+    return this.includes.filter(pattern => pattern.hasMatches);
   }
 
   get hasMatches() {
     if (!this.#hasIdentified) throw new TypeError('Must first identify matches');
+    return this.#hasMatches;
+  }
+
+  identify(filenames: string[]): boolean {
+    for (const pattern of this.excludes) pattern.identify(filenames);
+
+    const excludedFilenames = this.excludes.flatMap(pattern => pattern.matchedFilenames);
+    const includedFilenames = filenames.filter(filename => !excludedFilenames.includes(filename));
+
+    for (const pattern of this.includes) pattern.identify(includedFilenames);
+
+    this.#hasIdentified = true;
+    this.#hasMatches = this.matches.length > 0;
     return this.#hasMatches;
   }
 
@@ -128,7 +134,7 @@ export default class Patterns implements Iterable<[id: string, pattern: Pattern]
 
   toJSON() {
     return {
-      foundChanges: this.#hasMatches,
+      hasMatches: this.#hasMatches,
       hasIdentified: this.#hasIdentified,
       patterns: Object.fromEntries(this.#patterns)
     };

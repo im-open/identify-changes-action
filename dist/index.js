@@ -7611,7 +7611,7 @@ var _PatternsBuilder = class {
   get patterns() {
     return __privateGet(this, _patterns).entries();
   }
-  include(id, pattern) {
+  add(id, pattern) {
     if (!id)
       throw new TypeError("id missing");
     if (__privateGet(this, _patterns).has(id))
@@ -7619,11 +7619,11 @@ var _PatternsBuilder = class {
     return __privateGet(this, _patterns).set(id, pattern);
   }
   includeByExpression(id, value, expression) {
-    return this.include(id, new Pattern(value, expression, "include" /* INCLUDE */));
+    return this.add(id, new Pattern(value, expression, "include" /* INCLUDE */));
   }
   includeByValue(id, value) {
     var _a;
-    return this.include(id, __privateMethod(_a = _PatternsBuilder, _for, for_fn).call(_a, value, this.options));
+    return this.add(id, __privateMethod(_a = _PatternsBuilder, _for, for_fn).call(_a, value, this.options));
   }
   includes(entries) {
     const resolvedEntries = entries.map(([id, patternValue]) => {
@@ -7631,6 +7631,13 @@ var _PatternsBuilder = class {
       return [id, __privateMethod(_a = _PatternsBuilder, _for, for_fn).call(_a, patternValue, this.options)];
     });
     __privateSet(this, _patterns, new Map([...__privateGet(this, _patterns), ...resolvedEntries]));
+  }
+  excludeByExpression(id, value, expression) {
+    return this.add(id, new Pattern(value, expression, "exclude" /* EXCLUDE */));
+  }
+  excludeByValue(id, value) {
+    var _a;
+    return this.add(id, __privateMethod(_a = _PatternsBuilder, _for, for_fn).call(_a, value, this.options, "exclude" /* EXCLUDE */));
   }
   build() {
     if (__privateGet(this, _patterns).size < 1)
@@ -7655,15 +7662,6 @@ var Patterns = class {
       throw new TypeError("patterns cannot be empty or have empty values");
     __privateSet(this, _patterns2, patterns);
   }
-  identify(filenames) {
-    for (const [, pattern] of __privateGet(this, _patterns2).filter(([, pattern2]) => pattern2.isInclude)) {
-      pattern.identify(filenames);
-      if (pattern.hasMatches)
-        __privateSet(this, _hasMatches2, true);
-    }
-    __privateSet(this, _hasIdentified2, true);
-    return __privateGet(this, _hasMatches2);
-  }
   firstMatch() {
     if (!__privateGet(this, _hasIdentified2))
       throw new TypeError("Must first identify matches");
@@ -7679,11 +7677,22 @@ var Patterns = class {
   get matches() {
     if (!__privateGet(this, _hasIdentified2))
       throw new TypeError("Must first identify matches");
-    return __privateGet(this, _patterns2).filter(([, pattern]) => pattern.hasMatches).map(([, pattern]) => pattern);
+    return this.includes.filter((pattern) => pattern.hasMatches);
   }
   get hasMatches() {
     if (!__privateGet(this, _hasIdentified2))
       throw new TypeError("Must first identify matches");
+    return __privateGet(this, _hasMatches2);
+  }
+  identify(filenames) {
+    for (const pattern of this.excludes)
+      pattern.identify(filenames);
+    const excludedFilenames = this.excludes.flatMap((pattern) => pattern.matchedFilenames);
+    const includedFilenames = filenames.filter((filename) => !excludedFilenames.includes(filename));
+    for (const pattern of this.includes)
+      pattern.identify(includedFilenames);
+    __privateSet(this, _hasIdentified2, true);
+    __privateSet(this, _hasMatches2, this.matches.length > 0);
     return __privateGet(this, _hasMatches2);
   }
   [Symbol.iterator]() {
@@ -7691,7 +7700,7 @@ var Patterns = class {
   }
   toJSON() {
     return {
-      foundChanges: __privateGet(this, _hasMatches2),
+      hasMatches: __privateGet(this, _hasMatches2),
       hasIdentified: __privateGet(this, _hasIdentified2),
       patterns: Object.fromEntries(__privateGet(this, _patterns2))
     };
@@ -7715,6 +7724,8 @@ function buildPatternsFromInputs({
   expressionInput: expressionInput2,
   patternInput: patternInput2,
   typedPatternsInput: typedPatternsInput2,
+  excludeExpressionInput: excludeExpressionInput2,
+  excludePatternInput: excludePatternInput2,
   optionsInput: optionsInput2
 }) {
   const options = optionsInput2 ? JSON.parse(removeAllLineEndings(optionsInput2)) : {};
@@ -7724,8 +7735,14 @@ function buildPatternsFromInputs({
   const untypedPatterns = patternInput2?.split("\n").filter((patternValue) => patternValue?.trim()) ?? [];
   if (untypedPatterns.length)
     builder.includeByValue(UNTYPED_PATTERN_ID, untypedPatterns.length > 1 ? `{${untypedPatterns.join(",")}}` : untypedPatterns[0]);
+  const excludePatterns = excludePatternInput2?.split("\n").filter((patternValue) => patternValue?.trim()) ?? [];
+  if (excludePatterns.length)
+    builder.excludeByValue(`${UNTYPED_PATTERN_ID}-exclude`, excludePatterns.length > 1 ? `{${excludePatterns.join(",")}}` : excludePatterns[0]);
   if (expressionInput2.trim())
     builder.includeByExpression(EXPRESSION_ID, expressionInput2, new RegExp(expressionInput2, "g" + (options.nocase ? "i" : "")));
+  if (excludeExpressionInput2.trim()) {
+    builder.excludeByExpression(`${EXPRESSION_ID}-exclude`, excludeExpressionInput2, new RegExp(excludeExpressionInput2, "g" + (options.nocase ? "i" : "")));
+  }
   return builder.build();
 }
 async function identifyChanges(filenames, patterns) {
@@ -7740,7 +7757,7 @@ ${matchedFilenames.join("\n")}`);
       core.info(`No changes identified for [${resolvedId}:${type}] with pattern [${value}]`);
     }
     core.debug(`Pattern executed [${id}]: ${JSON.stringify(pattern)}`);
-    if (!isInclude || excludedIdsAsOutput.indexOf(id) > -1)
+    if (!isInclude || excludedIdsAsOutput.includes(id))
       continue;
     core.setOutput(id, hasMatches);
   }
@@ -7768,6 +7785,8 @@ var repoInput = core2.getInput("repo");
 var expressionInput = core2.getInput("expression");
 var patternInput = core2.getInput("pattern");
 var typedPatternsInput = core2.getInput("patterns");
+var excludeExpressionInput = core2.getInput("exclude-expression");
+var excludePatternInput = core2.getInput("exclude-pattern");
 var optionsInput = core2.getInput("options");
 async function run() {
   if (!expressionInput && patternInput && typedPatternsInput)
@@ -7784,7 +7803,9 @@ async function run() {
       optionsInput,
       expressionInput,
       patternInput,
-      typedPatternsInput
+      typedPatternsInput,
+      excludeExpressionInput,
+      excludePatternInput
     });
     console.info("Processed Inputs", {
       reference,

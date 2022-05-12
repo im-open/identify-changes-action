@@ -69,8 +69,20 @@ jobs:
             ./src/**.cs
             src/Pattern.tests.ts
 
+      - name: Should not find changes from patterns due to excludes
+        id: not-find-changes-from-patterns-by-excludes
+        uses: ./ # Uses an action in the root directory
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          base-reference: v1.0.0
+          reference: v1.0.0-test
+          pattern: |
+            **/**tests.yml
+          exclude-pattern: |
+            .github/workflows/**
+
       - name: Assert
-        if: steps.not-find-changes-from-patterns.outputs.result != 'false'
+        if: steps.not-find-changes-from-patterns-by-excludes.outputs.result != 'false'
         run: exit 1
 
       - name: Should find changes from pattern

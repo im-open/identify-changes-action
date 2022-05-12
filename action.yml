@@ -23,7 +23,7 @@ inputs:
     description: Exclude any changes from this regular expression
     required: false
 
-  exclude-patterns:
+  exclude-pattern:
     description: Exclude any changes from these blob matching patterns
     required: false
 

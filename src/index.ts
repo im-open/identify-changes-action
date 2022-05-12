@@ -13,6 +13,10 @@ const repoInput = core.getInput('repo');
 const expressionInput = core.getInput('expression');
 const patternInput = core.getInput('pattern');
 const typedPatternsInput = core.getInput('patterns');
+
+const excludeExpressionInput = core.getInput('exclude-expression');
+const excludePatternInput = core.getInput('exclude-pattern');
+
 const optionsInput = core.getInput('options');
 
 async function run() {
@@ -37,7 +41,9 @@ async function run() {
       optionsInput,
       expressionInput,
       patternInput,
-      typedPatternsInput
+      typedPatternsInput,
+      excludeExpressionInput,
+      excludePatternInput
     });
 
     console.info('Processed Inputs', {
