@@ -37,10 +37,10 @@ Utilizes [minmatch](https://www.npmjs.com/package/minimatch) for glob comparisio
 
 ## Outputs
 
-| Output      | Description                                                     |
-| ----------- | --------------------------------------------------------------- | ---------------------------------- |
-| `result`    | `true` or `false` if any changes were identified                |
-| patterns... | For each typed-pattern, an output will be produced with a `true | false` value if changes identified |
+| Output      | Description                                                                                          |
+| ----------- | ---------------------------------------------------------------------------------------------------- |
+| `result`    | `true` or `false` if any changes were identified                                                     |
+| patterns... | For each typed-pattern, an output will be produced with a `true / false` value if changes identified |
 
 > Additional outputs can be found on the [action definition](https://github.com/im-enrollment/identify-changes-action/blob/main/action.yml)
 
@@ -55,10 +55,10 @@ jobs:
         uses: im-enrollment/identify-changes-actionn@latest
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
-          patterns: | # concatenates patterns into {src/ProjectName/**,src/ProjectName2/**}
+          pattern: | # concatenates patterns into {src/ProjectName/**,src/ProjectName2/**}
             src/ProjectName/**
             src/ProjectName2/**
-          exclude: |
+          exclude-pattern: |
             src/ProjectName/**/*.js
 
         # Step Output Vars
@@ -72,7 +72,7 @@ jobs:
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           reference: ${{ github.ref_name }}
-          typed-patterns: |
+          patterns: |
             {
               "projectA": "src/ProjectA/**",
               "projectB:" "src/ProjectB/**",
@@ -85,7 +85,7 @@ jobs:
         outputs.projectA = 'false'
         outputs.projectB = 'true'
         outputs.frontEndTests = 'false'
-        outpus.systemTests = 'false'
+        outputs.systemTests = 'false'
 ```
 
 > See workflow automated test for more examples
