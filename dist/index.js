@@ -7778,7 +7778,7 @@ ${matchedFilenames.join("\n")}`);
 // src/index.ts
 var token = core2.getInput("github-token", { required: true });
 core2.setSecret(token);
-var referenceInput = core2.getInput("reference", { required: true });
+var referenceInput = core2.getInput("reference");
 var baseReferenceInput = core2.getInput("base-reference");
 var ownerInput = core2.getInput("owner");
 var repoInput = core2.getInput("repo");

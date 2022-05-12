@@ -40,19 +40,19 @@ inputs:
       }
 
   reference:
-    description: Reference to evaluate for changes or fallsback to the current context's reference
+    description: Reference to evaluate for changes or fallback to the current context's reference
     required: false
 
   base-reference:
-    description: Base reference to compare against or falls back to latest release
+    description: Base reference to compare against or fallback to latest release
     required: false
 
   owner:
-    description: Owner of the repo to compare against or falls back to the current context owner
+    description: Owner of the repo to compare against or fallback to the current context owner
     required: false
 
   repo:
-    description: Repository to compare against or falls back to the current context repo
+    description: Repository to compare against or fallback to the current context repo
     required: false
 
 runs:

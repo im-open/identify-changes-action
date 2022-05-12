@@ -6,7 +6,7 @@ import identifyChanges, { buildPatternsFromInputs } from './identify';
 const token = core.getInput('github-token', { required: true });
 core.setSecret(token);
 
-const referenceInput = core.getInput('reference', { required: true });
+const referenceInput = core.getInput('reference');
 const baseReferenceInput = core.getInput('base-reference');
 const ownerInput = core.getInput('owner');
 const repoInput = core.getInput('repo');
