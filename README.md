@@ -6,7 +6,7 @@ Determines if there are changes based on patterns or expressions against file bl
 
 Utilizes [minmatch](https://www.npmjs.com/package/minimatch) for glob comparisions.
 
-> See https://datacadamia.com/lang/regexp/glob for help in pattern syntax
+> See https://globster.xyz/ and https://datacadamia.com/lang/regexp/glob for help in pattern syntax
 
 ## Index
 
