@@ -34,6 +34,10 @@ var __privateSet = (obj, member, value, setter) => {
   setter ? setter.call(obj, value) : member.set(obj, value);
   return value;
 };
+var __privateMethod = (obj, member, method) => {
+  __accessCheck(obj, member, "access private method");
+  return method;
+};
 
 // node_modules/@actions/core/lib/utils.js
 var require_utils = __commonJS({
@@ -1399,11 +1403,11 @@ var require_core = __commonJS({
 Support boolean input list: \`true | True | TRUE | false | False | FALSE\``);
     }
     exports.getBooleanInput = getBooleanInput;
-    function setOutput2(name, value) {
+    function setOutput3(name, value) {
       process.stdout.write(os.EOL);
       command_1.issueCommand("set-output", { name }, value);
     }
-    exports.setOutput = setOutput2;
+    exports.setOutput = setOutput3;
     function setCommandEcho(enabled) {
       command_1.issue("echo", enabled ? "on" : "off");
     }
@@ -1898,8 +1902,8 @@ var require_dist_node2 = __commonJS({
     function isKeyOperator(operator) {
       return operator === ";" || operator === "&" || operator === "?";
     }
-    function getValues(context2, operator, key, modifier) {
-      var value = context2[key], result = [];
+    function getValues(context3, operator, key, modifier) {
+      var value = context3[key], result = [];
       if (isDefined(value) && value !== "") {
         if (typeof value === "string" || typeof value === "number" || typeof value === "boolean") {
           value = value.toString();
@@ -1959,7 +1963,7 @@ var require_dist_node2 = __commonJS({
         expand: expand.bind(null, template)
       };
     }
-    function expand(template, context2) {
+    function expand(template, context3) {
       var operators = ["+", "#", ".", "/", ";", "?", "&"];
       return template.replace(/\{([^\{\}]+)\}|([^\{\}]+)/g, function(_, expression, literal) {
         if (expression) {
@@ -1971,7 +1975,7 @@ var require_dist_node2 = __commonJS({
           }
           expression.split(/,/g).forEach(function(variable) {
             var tmp = /([^:\*]*)(?::(\d+)|(\*))?/.exec(variable);
-            values.push(getValues(context2, operator, tmp[1], tmp[2] || tmp[3]));
+            values.push(getValues(context3, operator, tmp[1], tmp[2] || tmp[3]));
           });
           if (operator && operator !== "+") {
             var separator = ",";
@@ -7513,138 +7517,273 @@ var require_minimatch = __commonJS({
 });
 
 // src/index.ts
+var core2 = __toESM(require_core());
+var github2 = __toESM(require_github());
+
+// src/identify.ts
 var core = __toESM(require_core());
 var github = __toESM(require_github());
 
-// src/Pattern.ts
+// src/Patterns.ts
 var import_minimatch = __toESM(require_minimatch());
-var DEFAULT_OPTIONS = {
-  debug: false,
-  dot: true,
-  nocase: true,
-  matchBase: true,
-  patrial: true
-};
-var _matchedFilename;
-var _Pattern = class {
-  constructor(value, expression, name) {
-    __privateAdd(this, _matchedFilename, void 0);
+
+// src/Pattern.ts
+var _matchedFilenames, _hasIdentified, _hasMatches;
+var Pattern = class {
+  constructor(value, expression, type = "include" /* INCLUDE */) {
+    __privateAdd(this, _matchedFilenames, void 0);
+    __privateAdd(this, _hasIdentified, false);
+    __privateAdd(this, _hasMatches, false);
     if (!value)
       throw new TypeError("value cannot be empty");
     if (!expression)
       throw new TypeError("value cannot be empty");
     this.value = value.trim();
     this.expression = expression;
-    this.name = name;
+    this.type = type;
+    __privateSet(this, _matchedFilenames, []);
   }
   isMatch(filename) {
     const resolvedFilename = filename?.trim();
     if (!resolvedFilename)
       return false;
-    if (resolvedFilename.match(this.expression) === null)
-      return false;
-    __privateSet(this, _matchedFilename, resolvedFilename);
-    return true;
+    return resolvedFilename.match(this.expression) !== null;
   }
-  identifyMatch(files) {
-    if (this.matchFound)
-      return true;
-    for (const filename of files) {
-      if (this.isMatch(filename))
-        return true;
+  identify(filenames) {
+    for (const filename of filenames.filter((filename2) => filename2)) {
+      if (!this.isMatch(filename))
+        continue;
+      __privateGet(this, _matchedFilenames).push(filename.trim());
     }
-    return this.matchFound;
+    __privateSet(this, _hasIdentified, true);
+    __privateSet(this, _hasMatches, __privateGet(this, _matchedFilenames).length > 0);
+    return __privateGet(this, _hasMatches);
   }
-  get matchedFilename() {
-    return __privateGet(this, _matchedFilename);
+  get isInclude() {
+    return this.type === "include" /* INCLUDE */;
   }
-  get matchFound() {
-    return this.matchedFilename !== void 0;
+  get hasMatches() {
+    if (!__privateGet(this, _hasIdentified))
+      throw new TypeError("Must first identify matches");
+    return __privateGet(this, _hasMatches);
+  }
+  get matchedFilenames() {
+    if (!__privateGet(this, _hasIdentified))
+      throw new TypeError("Must first identify matches");
+    return __privateGet(this, _matchedFilenames);
+  }
+  get firstMatchedFilename() {
+    if (!__privateGet(this, _hasIdentified))
+      throw new TypeError("Must first identify matches");
+    return this.matchedFilenames[0];
   }
   toJSON() {
     return {
-      name: this.name,
+      type: this.type,
       value: this.value,
-      matchFound: this.matchFound,
-      matchedFilename: this.matchedFilename
+      matchFound: this.hasMatches,
+      matchedFilenames: __privateGet(this, _matchedFilenames)
     };
   }
-  static for(pattern, options, name) {
-    return new _Pattern(pattern, import_minimatch.default.makeRe(pattern, {
+};
+_matchedFilenames = new WeakMap();
+_hasIdentified = new WeakMap();
+_hasMatches = new WeakMap();
+
+// src/Patterns.ts
+var DEFAULT_OPTIONS = {
+  debug: false,
+  dot: true,
+  nocase: true,
+  matchBase: true,
+  partial: true
+};
+var _patterns, _for, for_fn;
+var _PatternsBuilder = class {
+  constructor(options) {
+    __privateAdd(this, _patterns, void 0);
+    this.options = {
       ...DEFAULT_OPTIONS,
       ...options
-    }), name);
+    };
+    __privateSet(this, _patterns, /* @__PURE__ */ new Map());
+  }
+  get patterns() {
+    return __privateGet(this, _patterns).entries();
+  }
+  include(id, pattern) {
+    if (!id)
+      throw new TypeError("id missing");
+    if (__privateGet(this, _patterns).has(id))
+      throw new TypeError(`id of [${id}] already exists`);
+    return __privateGet(this, _patterns).set(id, pattern);
+  }
+  includeByExpression(id, value, expression) {
+    return this.include(id, new Pattern(value, expression, "include" /* INCLUDE */));
+  }
+  includeByValue(id, value) {
+    var _a;
+    return this.include(id, __privateMethod(_a = _PatternsBuilder, _for, for_fn).call(_a, value, this.options));
+  }
+  includes(entries) {
+    const resolvedEntries = entries.map(([id, patternValue]) => {
+      var _a;
+      return [id, __privateMethod(_a = _PatternsBuilder, _for, for_fn).call(_a, patternValue, this.options)];
+    });
+    __privateSet(this, _patterns, new Map([...__privateGet(this, _patterns), ...resolvedEntries]));
+  }
+  build() {
+    if (__privateGet(this, _patterns).size < 1)
+      throw new TypeError("Cannot build with no patterns included or excluded");
+    return new Patterns([...__privateGet(this, _patterns)]);
   }
 };
-var Pattern = _Pattern;
-_matchedFilename = new WeakMap();
+var PatternsBuilder = _PatternsBuilder;
+_patterns = new WeakMap();
+_for = new WeakSet();
+for_fn = function(patternValue, options, type = "include" /* INCLUDE */) {
+  return new Pattern(patternValue, import_minimatch.default.makeRe(patternValue, options), type);
+};
+__privateAdd(PatternsBuilder, _for);
+var _patterns2, _hasIdentified2, _hasMatches2;
+var Patterns = class {
+  constructor(patterns) {
+    __privateAdd(this, _patterns2, void 0);
+    __privateAdd(this, _hasIdentified2, false);
+    __privateAdd(this, _hasMatches2, false);
+    if (!patterns?.every(([id, pattern]) => id && pattern))
+      throw new TypeError("patterns cannot be empty or have empty values");
+    __privateSet(this, _patterns2, patterns);
+  }
+  identify(filenames) {
+    for (const [, pattern] of __privateGet(this, _patterns2).filter(([, pattern2]) => pattern2.isInclude)) {
+      pattern.identify(filenames);
+      if (pattern.hasMatches)
+        __privateSet(this, _hasMatches2, true);
+    }
+    __privateSet(this, _hasIdentified2, true);
+    return __privateGet(this, _hasMatches2);
+  }
+  firstMatch() {
+    if (!__privateGet(this, _hasIdentified2))
+      throw new TypeError("Must first identify matches");
+    const [pattern] = this.matches;
+    return pattern;
+  }
+  get includes() {
+    return __privateGet(this, _patterns2).filter(([, pattern]) => pattern.isInclude).map(([, pattern]) => pattern);
+  }
+  get excludes() {
+    return __privateGet(this, _patterns2).filter(([, pattern]) => !pattern.isInclude).map(([, pattern]) => pattern);
+  }
+  get matches() {
+    if (!__privateGet(this, _hasIdentified2))
+      throw new TypeError("Must first identify matches");
+    return __privateGet(this, _patterns2).filter(([, pattern]) => pattern.hasMatches).map(([, pattern]) => pattern);
+  }
+  get hasMatches() {
+    if (!__privateGet(this, _hasIdentified2))
+      throw new TypeError("Must first identify matches");
+    return __privateGet(this, _hasMatches2);
+  }
+  [Symbol.iterator]() {
+    return __privateGet(this, _patterns2)[Symbol.iterator]();
+  }
+  toJSON() {
+    return {
+      foundChanges: __privateGet(this, _hasMatches2),
+      hasIdentified: __privateGet(this, _hasIdentified2),
+      patterns: Object.fromEntries(__privateGet(this, _patterns2))
+    };
+  }
+};
+_patterns2 = new WeakMap();
+_hasIdentified2 = new WeakMap();
+_hasMatches2 = new WeakMap();
 
-// src/index.ts
-var token = core.getInput("github-token", { required: true });
-core.setSecret(token);
-var referenceInput = core.getInput("reference", { required: true });
-var baseReferenceInput = core.getInput("base-reference");
-var ownerInput = core.getInput("owner");
-var repoInput = core.getInput("repo");
-var expressionInput = core.getInput("expression");
-var patternsInput = core.getInput("patterns");
-var typedPatternsInput = core.getInput("typed-patterns");
-var optionsInput = core.getInput("options");
+// src/identify.ts
+var EXPRESSION_ID = "__expression";
+var UNTYPED_PATTERN_ID = "__untypedPattern";
+var excludedIdsAsOutput = [EXPRESSION_ID, UNTYPED_PATTERN_ID];
 function removeAllLineEndings(json) {
   return json.replaceAll(/\r?\n|\r/g, "");
 }
-function computePatterns(options) {
-  const expressionPattern = expressionInput.trim() ? [new Pattern(expressionInput, new RegExp(expressionInput, "g" + (options.nocase ? "i" : "")))] : [];
-  const unTypedPatterns = patternsInput?.split("\n").filter((pattern) => pattern?.trim()).map((pattern) => Pattern.for(pattern, options)) ?? [];
-  const typedPatternEntries = Object.entries(typedPatternsInput ? JSON.parse(removeAllLineEndings(typedPatternsInput)) : {}).filter(([, pattern]) => pattern.trim() && pattern.toLowerCase() !== "result").map(([name, pattern]) => Pattern.for(pattern, options, name)) ?? [];
-  return expressionPattern.concat(unTypedPatterns).concat(typedPatternEntries);
+function buildPatternsFromInputs({
+  expressionInput: expressionInput2,
+  patternInput: patternInput2,
+  typedPatternsInput: typedPatternsInput2,
+  optionsInput: optionsInput2
+}) {
+  const options = optionsInput2 ? JSON.parse(removeAllLineEndings(optionsInput2)) : {};
+  const typedPatternEntries = Object.entries(typedPatternsInput2 ? JSON.parse(removeAllLineEndings(typedPatternsInput2)) : {}).filter(([, pattern]) => pattern.trim() && pattern.toLowerCase() !== "result");
+  const builder = new PatternsBuilder(options);
+  builder.includes(typedPatternEntries);
+  const untypedPatterns = patternInput2?.split("\n").filter((patternValue) => patternValue?.trim()) ?? [];
+  if (untypedPatterns.length)
+    builder.includeByValue(UNTYPED_PATTERN_ID, untypedPatterns.length > 1 ? `{${untypedPatterns.join(",")}}` : untypedPatterns[0]);
+  if (expressionInput2.trim())
+    builder.includeByExpression(EXPRESSION_ID, expressionInput2, new RegExp(expressionInput2, "g" + (options.nocase ? "i" : "")));
+  return builder.build();
 }
-async function processChanges(filenames, patterns) {
+async function identifyChanges(filenames, patterns) {
+  patterns.identify(filenames);
   for (const pattern of patterns) {
-    pattern.identifyMatch(filenames);
-    const { name, value, matchFound, matchedFilename } = pattern;
-    if (matchFound) {
-      core.info(`Changes identified for filename ${matchedFilename} ${name ? `on ${name} ` : ""}with pattern [${value}]`);
+    const [id, { value, type, isInclude, hasMatches, matchedFilenames }] = pattern;
+    if (hasMatches) {
+      core.info(`Changes identified for ${id.replace("__", "")} with ${type} pattern [${value}] for filename(s): ${matchedFilenames.join("\n")}`);
     } else {
-      core.info(`No changes identified ${name ? `on ${name} ` : ""}against pattern [${value}]`);
+      core.info(`No changes identified ${id ? `on ${id} ` : ""}against ${type} pattern [${value}]`);
     }
-    core.debug(`Pattern: ${JSON.stringify(pattern)}`);
-    if (!name)
+    core.debug(`Pattern ${id}: ${JSON.stringify(pattern)}`);
+    if (!isInclude || excludedIdsAsOutput.indexOf(id) > -1)
       continue;
-    core.setOutput(name, matchFound);
+    core.setOutput(id, hasMatches);
   }
-  const patternMatchCount = patterns.filter((pattern) => pattern.matchFound).length;
-  const hasChanges = patternMatchCount > 0;
-  core.debug(`Patterns Matched ${JSON.stringify(patterns.filter((pattern) => pattern.matchFound))}`);
-  if (!hasChanges) {
+  core.debug(`Patterns Matched ${JSON.stringify(patterns.matches)}`);
+  if (!patterns.hasMatches) {
     console.warn(`No changes identified`);
     return false;
   }
-  if (patternMatchCount == 1) {
-    const pattern = patterns[0];
-    core.notice(`Changes identified using pattern [${pattern.value}] with matching filename [${pattern.matchedFilename}]`);
+  if (patterns.matches.length == 1) {
+    const pattern = patterns.firstMatch();
+    core.notice(`Changes identified using pattern [${pattern.value}] with matching filename [${pattern.firstMatchedFilename}]`);
     return true;
   }
-  await core.summary.addHeading(`Identified Changes${github.context.action.toLowerCase() === "__self" ? "" : `: ${github.context.action}`}`).addList(patterns.map(({ value, matchFound, matchedFilename }) => `${value}: ${matchFound ? matchedFilename : "no match"}`)).write();
+  await core.summary.addHeading(`Identified Changes${github.context.action.toLowerCase() === "__self" ? "" : `: ${github.context.action}`}`).addList(patterns.matches.map(({ type, value, hasMatches, firstMatchedFilename }) => `${value} [${type}]: ${hasMatches ? firstMatchedFilename : "no match"}`)).write();
   return true;
 }
+
+// src/index.ts
+var token = core2.getInput("github-token", { required: true });
+core2.setSecret(token);
+var referenceInput = core2.getInput("reference", { required: true });
+var baseReferenceInput = core2.getInput("base-reference");
+var ownerInput = core2.getInput("owner");
+var repoInput = core2.getInput("repo");
+var expressionInput = core2.getInput("expression");
+var patternInput = core2.getInput("pattern");
+var typedPatternsInput = core2.getInput("patterns");
+var optionsInput = core2.getInput("options");
 async function run() {
-  if (!expressionInput && patternsInput && typedPatternsInput)
-    throw new TypeError("A pattern or experssion is required");
-  let hasChanges = false;
+  if (!expressionInput && patternInput && typedPatternsInput)
+    throw new TypeError("A pattern or expression is required");
+  let foundChanges = false;
   try {
-    const octokit = github.getOctokit(token);
-    const { owner: ownerContext, repo: repoContext } = github.context.repo;
+    const octokit = github2.getOctokit(token);
+    const { owner: ownerContext, repo: repoContext } = github2.context.repo;
     const owner = ownerInput || ownerContext;
     const repo = repoInput || repoContext;
     const baseReference = baseReferenceInput ? baseReferenceInput : (await octokit.rest.repos.getLatestRelease({ owner, repo })).data.tag_name;
-    const reference = referenceInput || github.context.ref;
-    const options = typedPatternsInput ? JSON.parse(removeAllLineEndings(optionsInput)) : {};
-    const patterns = computePatterns(options);
+    const reference = referenceInput || github2.context.ref;
+    const patterns = buildPatternsFromInputs({
+      optionsInput,
+      expressionInput,
+      patternInput,
+      typedPatternsInput
+    });
     console.info("Processed Inputs", {
       reference,
       baseReference,
-      options,
       patterns
     });
     const { files } = (await octokit.rest.repos.compareCommitsWithBasehead({
@@ -7654,14 +7793,17 @@ async function run() {
     })).data;
     const filenames = files?.filter((file) => file.status != "unchanged").map(({ filename }) => filename) ?? [];
     console.debug("Filenames changed", filenames);
-    hasChanges = await processChanges(filenames, patterns);
+    foundChanges = await identifyChanges(filenames, patterns);
   } catch (error) {
-    core.setFailed(error.message);
     throw error;
+  } finally {
+    core2.setOutput("result", foundChanges);
   }
-  core.setOutput("result", hasChanges);
 }
-run();
+run().catch((error) => {
+  core2.setFailed(error.message);
+  throw error;
+});
 /*!
  * is-plain-object <https://github.com/jonschlinkert/is-plain-object>
  *
