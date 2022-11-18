@@ -7737,11 +7737,11 @@ function buildPatternsFromInputs({
     builder.includeByValue(UNTYPED_PATTERN_ID, untypedPatterns.length > 1 ? `{${untypedPatterns.join(",")}}` : untypedPatterns[0]);
   const excludePatterns = excludePatternInput2?.split("\n").filter((patternValue) => patternValue?.trim()) ?? [];
   if (excludePatterns.length)
-    builder.excludeByValue(`${UNTYPED_PATTERN_ID}-exclude`, excludePatterns.length > 1 ? `{${excludePatterns.join(",")}}` : excludePatterns[0]);
+    builder.excludeByValue(`negate-${UNTYPED_PATTERN_ID}`, excludePatterns.length > 1 ? `{${excludePatterns.join(",")}}` : excludePatterns[0]);
   if (expressionInput2.trim())
     builder.includeByExpression(EXPRESSION_ID, expressionInput2, new RegExp(expressionInput2, "g" + (options.nocase ? "i" : "")));
   if (excludeExpressionInput2.trim()) {
-    builder.excludeByExpression(`${EXPRESSION_ID}-exclude`, excludeExpressionInput2, new RegExp(excludeExpressionInput2, "g" + (options.nocase ? "i" : "")));
+    builder.excludeByExpression(`negate${EXPRESSION_ID}`, excludeExpressionInput2, new RegExp(excludeExpressionInput2, "g" + (options.nocase ? "i" : "")));
   }
   return builder.build();
 }
