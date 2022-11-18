@@ -1,6 +1,6 @@
 name: Identify file changes
 author: Brady Clifford
-description: Determines if there are changes based on patterns or expressions against file blobs within the repo
+description: Determines changes based on patterns or expressions against file blobs
 
 inputs:
   github-token:
