@@ -53,6 +53,6 @@
     "jest": "^27.5",
     "lint-staged": "^12.3",
     "prettier": "^2.7",
-    "yaml-lint": "^1.6"
+    "yaml-lint": "^1.7"
   }
 }
