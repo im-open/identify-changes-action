@@ -39,7 +39,7 @@
     "minimatch": "^5.0.1"
   },
   "devDependencies": {
-    "@babel/core": "^7.17",
+    "@babel/core": "^7.20",
     "@babel/preset-env": "^7.20",
     "@babel/preset-typescript": "^7.16",
     "@types/jest": "^27.5.0",
