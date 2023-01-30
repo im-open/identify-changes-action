@@ -12,7 +12,7 @@ function removeAllLineEndings(json: string) {
 
 type PatternInputs = {
   expressionInput: string;
-  patternInput: string;
+  patternInput: string[];
   typedPatternsInput: string;
   excludeExpressionInput: string;
   excludePatternInput: string;
@@ -36,8 +36,7 @@ export function buildPatternsFromInputs({
   const builder = new PatternsBuilder(options);
   builder.includes(typedPatternEntries);
 
-  const untypedPatterns =
-    patternInput?.split('\n').filter(patternValue => patternValue?.trim()) ?? [];
+  const untypedPatterns = patternInput ?? [];
 
   if (untypedPatterns.length)
     builder.includeByValue(

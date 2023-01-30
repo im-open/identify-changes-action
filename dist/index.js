@@ -2070,14 +2070,14 @@ var require_core = __commonJS({
       return val.trim();
     }
     exports.getInput = getInput2;
-    function getMultilineInput(name, options) {
+    function getMultilineInput2(name, options) {
       const inputs = getInput2(name, options).split("\n").filter((x) => x !== "");
       if (options && options.trimWhitespace === false) {
         return inputs;
       }
       return inputs.map((input) => input.trim());
     }
-    exports.getMultilineInput = getMultilineInput;
+    exports.getMultilineInput = getMultilineInput2;
     function getBooleanInput(name, options) {
       const trueValue = ["true", "True", "TRUE"];
       const falseValue = ["false", "False", "FALSE"];
@@ -8955,7 +8955,7 @@ function buildPatternsFromInputs({
   const typedPatternEntries = Object.entries(typedPatternsInput2 ? JSON.parse(removeAllLineEndings(typedPatternsInput2)) : {}).filter(([, pattern]) => pattern.trim() && pattern.toLowerCase() !== "result");
   const builder = new PatternsBuilder(options);
   builder.includes(typedPatternEntries);
-  const untypedPatterns = patternInput2?.split("\n").filter((patternValue) => patternValue?.trim()) ?? [];
+  const untypedPatterns = patternInput2 ?? [];
   if (untypedPatterns.length)
     builder.includeByValue(UNTYPED_PATTERN_ID, untypedPatterns.length > 1 ? `{${untypedPatterns.join(",")}}` : untypedPatterns[0]);
   const excludePatterns = excludePatternInput2?.split("\n").filter((patternValue) => patternValue?.trim()) ?? [];
@@ -9006,7 +9006,7 @@ var baseReferenceInput = core2.getInput("base-reference");
 var ownerInput = core2.getInput("owner");
 var repoInput = core2.getInput("repo");
 var expressionInput = core2.getInput("expression");
-var patternInput = core2.getInput("pattern");
+var patternInput = core2.getMultilineInput("pattern", { trimWhitespace: true });
 var typedPatternsInput = core2.getInput("patterns");
 var excludeExpressionInput = core2.getInput("exclude-expression");
 var excludePatternInput = core2.getInput("exclude-pattern");

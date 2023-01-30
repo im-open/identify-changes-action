@@ -11,7 +11,7 @@ const baseReferenceInput = core.getInput('base-reference');
 const ownerInput = core.getInput('owner');
 const repoInput = core.getInput('repo');
 const expressionInput = core.getInput('expression');
-const patternInput = core.getInput('pattern');
+const patternInput = core.getMultilineInput('pattern', { trimWhitespace: true });
 const typedPatternsInput = core.getInput('patterns');
 
 const excludeExpressionInput = core.getInput('exclude-expression');
