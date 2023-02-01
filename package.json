@@ -44,7 +44,7 @@
     "@babel/preset-typescript": "^7.18",
     "@types/jest": "^29.4.0",
     "@types/minimatch": "^5.1.2",
-    "@typescript-eslint/eslint-plugin": "^5.49",
+    "@typescript-eslint/eslint-plugin": "^5.50",
     "@typescript-eslint/parser": "^5.49",
     "babel-jest": "^29.4",
     "esbuild": "^0.17",
