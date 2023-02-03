@@ -22,16 +22,16 @@ on:
       - 'dist/**'
       - 'src/**'
 
-jobs:
-  build:
-    uses: ./.github/workflows/build.yml
+concurrency:
+  group: ${{ github.workflow }}
 
+jobs:
   tests:
     uses: ./.github/workflows/tests.yml
 
   increment-version:
     if: github.event.pull_request.merged == true && github.event.pull_request.base.ref == 'main'
-    needs: [build, tests]
+    needs: [tests]
     runs-on: ubuntu-latest
 
     steps:
@@ -49,7 +49,7 @@ jobs:
       # See https://github.com/im-open/git-version-lite for more details around how to increment
       # major/minor/patch through commit messages
       - name: Increment the version
-        uses: im-open/git-version-lite@v2.1.2
+        uses: im-open/git-version-lite@v2.2.0
         id: version
         with:
           create-ref: true

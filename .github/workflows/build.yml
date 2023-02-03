@@ -1,4 +1,4 @@
-name: 🏗️ Build
+name: 🏗️️ Build and Check for Changes
 on:
   # This workflow uses the pull_request trigger which prevents write permissions and secrets
   # access to the target repository from public forks.  This should remain as a pull_request
@@ -11,11 +11,6 @@ on:
   # Don't include any specific paths here so we always get a build that produces a status
   # check that our Branch Protection Rules can use.  Having a status check also allows us
   # to require that branches be up to date before they are merged.
-
-concurrency:
-  # https://docs.github.com/en/actions/using-jobs/using-concurrency#example-using-a-fallback-value
-  group: ${{ github.workflow }}-${{ github.head_ref || github.run_id }}
-  cancel-in-progress: true
 
 jobs:
   build:
@@ -51,7 +46,7 @@ jobs:
       - name: Get the next version for the readme if there are code changes to the action
         if: steps.action-code.outputs.HAS_CHANGES == 'true'
         id: version
-        uses: im-open/git-version-lite@v2.1.2
+        uses: im-open/git-version-lite@v2.2.0
         with:
           create-ref: false
           default-release-type: major
@@ -62,9 +57,10 @@ jobs:
         with:
           file-to-update: './README.md'
           action-name: ${{ github.repository }}
-          updated-version: ${{ steps.version.outputs.NEXT_VERSION }}
+          updated-version: ${{ steps.version.outputs.NEXT_MAJOR_VERSION }}
 
       - name: Commit unstaged readme/recompile changes if there are code changes to the action
+        id: commit-changes
         if: steps.action-code.outputs.HAS_CHANGES == 'true'
         run: |
           if [[ "$(git status --porcelain)" != "" ]]; then
@@ -77,3 +73,10 @@ jobs:
           else
             echo "There were no changes to commit"
           fi
+
+      - name: Upload dist folder as artifact on commit failure
+        if: ${{ always() && steps.commit-changes == 'failure' }}
+        uses: actions/upload-artifact@v3
+        with:
+          name: dist
+          path: ./dist

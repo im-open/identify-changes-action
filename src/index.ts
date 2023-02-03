@@ -10,17 +10,18 @@ const referenceInput = core.getInput('reference');
 const baseReferenceInput = core.getInput('base-reference');
 const ownerInput = core.getInput('owner');
 const repoInput = core.getInput('repo');
-const expressionInput = core.getInput('expression');
-const patternInput = core.getMultilineInput('pattern', { trimWhitespace: true });
-const typedPatternsInput = core.getInput('patterns');
 
+const patternInput = core.getMultilineInput('pattern');
+const typedPatternsInput = core.getInput('patterns');
+const expressionInput = core.getInput('expression');
+
+const excludePatternInput = core.getMultilineInput('exclude-pattern');
 const excludeExpressionInput = core.getInput('exclude-expression');
-const excludePatternInput = core.getInput('exclude-pattern');
 
 const optionsInput = core.getInput('options');
 
 async function run() {
-  if (!expressionInput && patternInput && typedPatternsInput)
+  if (!expressionInput && !patternInput.length && !typedPatternsInput.length)
     throw new TypeError('A pattern or expression is required');
 
   let foundChanges = false;
@@ -39,11 +40,11 @@ async function run() {
 
     const patterns = buildPatternsFromInputs({
       optionsInput,
-      expressionInput,
       patternInput,
+      excludePatternInput,
       typedPatternsInput,
-      excludeExpressionInput,
-      excludePatternInput
+      expressionInput,
+      excludeExpressionInput
     });
 
     console.info('Processed Inputs', {
@@ -67,14 +68,12 @@ async function run() {
     console.debug('Filenames changed', filenames);
 
     foundChanges = await identifyChanges(filenames, patterns);
-  } catch (error) {
-    throw error;
   } finally {
     core.setOutput('result', foundChanges);
   }
 }
 
-run().catch(error => {
+run().catch((error: Error) => {
   core.setFailed(error.message);
   throw error;
 });
