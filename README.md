@@ -1,4 +1,4 @@
-[![.github/workflows/increment-version-on-merge.yml](https://github.com/im-enrollment/identify-changes-action/actions/workflows/increment-version-on-merge.yml/badge.svg)](https://github.com/im-enrollment/identify-changes-action/actions/workflows/increment-version-on-merge.yml)
+[![🛠️ Increment Version on Merge](https://github.com/im-open/identify-changes-action/actions/workflows/increment-version-on-merge.yml/badge.svg)](https://github.com/im-open/identify-changes-action/actions/workflows/increment-version-on-merge.yml)
 
 # Identify Changes Action
 
@@ -27,7 +27,7 @@ Utilizes [minmatch](https://www.npmjs.com/package/minimatch) for glob comparisio
 | `reference`       | false       | Current context                                                                                        | Reference to evaluate for changes.                                                                       |
 | `base-reference`  | false       | Latest release                                                                                         | Base reference to compare against.                                                                       |
 | `pattern`         | false       |                                                                                                        | Identify changes with defined blob matching pattern. Can supply multiple on seperate lines.              |
-| `exclude-pattern` | false       |                                                                                                        | Excludes identified changes.                                                                             |
+| `exclude-pattern` | false       |                                                                                                        | Excludes identified changes. Can supply multiple on seperate lines.                                      |
 | `patterns`        | false       |                                                                                                        | Identify changes with these defined blob matching patterns outputing individual results                  |
 | `options`         | false       | see [action definition](https://github.com/im-enrollment/identify-changes-action/blob/main/action.yml) | Options when comparing using blob patterns; see [minmatch](https://github.com/isaacs/minimatch#options). |
 
@@ -40,8 +40,6 @@ Utilizes [minmatch](https://www.npmjs.com/package/minimatch) for glob comparisio
 | `result`    | `true` or `false` if any changes were identified                                                     |
 | patterns... | For each typed-pattern, an output will be produced with a `true / false` value if changes identified |
 
-> Additional outputs can be found on the [action definition](https://github.com/im-enrollment/identify-changes-action/blob/main/action.yml)
-
 ## Usage Examples
 
 ```yml
@@ -52,7 +50,7 @@ jobs:
       - name: Identify Changes
         uses: im-enrollment/identify-changes-actionn@latest
         with:
-          token: ${{ secrets.GITHUB_TOKEN }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
           pattern: | # concatenates patterns into {src/ProjectName/**,src/ProjectName2/**}
             src/ProjectName/**
             src/ProjectName2/**
@@ -68,7 +66,7 @@ jobs:
         uses: im-enrollment/identify-changes-actionn@latest
         id: identify-changes
         with:
-          token: ${{ secrets.GITHUB_TOKEN }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
           reference: ${{ github.ref_name }}
           patterns: |
             {

@@ -1,10 +1,12 @@
 import * as core from '@actions/core';
 import * as github from '@actions/github';
-import Patterns, { PatternsBuilder } from './Patterns';
+import Patterns, { PatternOptions, PatternsBuilder } from './Patterns';
 
 export const EXPRESSION_ID = '__expression';
 export const UNTYPED_PATTERN_ID = '__untypedPattern';
 const excludedIdsAsOutput = [EXPRESSION_ID, UNTYPED_PATTERN_ID];
+
+const DEFAULT_RESULT_PROP_NAME = 'result';
 
 function removeAllLineEndings(json: string) {
   return json.replaceAll(/\r?\n|\r/g, '');
@@ -12,32 +14,34 @@ function removeAllLineEndings(json: string) {
 
 type PatternInputs = {
   expressionInput: string;
-  patternInput: string;
+  patternInput: string[];
   typedPatternsInput: string;
+  excludePatternInput: string[];
   excludeExpressionInput: string;
-  excludePatternInput: string;
   optionsInput: string;
 };
 
 export function buildPatternsFromInputs({
   expressionInput,
-  patternInput,
   typedPatternsInput,
-  excludeExpressionInput,
+  patternInput,
   excludePatternInput,
+  excludeExpressionInput,
   optionsInput
 }: PatternInputs): Patterns {
-  const options = optionsInput ? JSON.parse(removeAllLineEndings(optionsInput)) : {};
+  const options: PatternOptions = optionsInput
+    ? (JSON.parse(removeAllLineEndings(optionsInput)) as PatternOptions)
+    : ({} as PatternOptions);
 
   const typedPatternEntries = Object.entries<string>(
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-argument
     typedPatternsInput ? JSON.parse(removeAllLineEndings(typedPatternsInput)) : {}
-  ).filter(([, pattern]) => pattern.trim() && pattern.toLowerCase() !== 'result');
+  ).filter(([, pattern]) => pattern.trim() && pattern.toLowerCase() !== DEFAULT_RESULT_PROP_NAME);
 
   const builder = new PatternsBuilder(options);
   builder.includes(typedPatternEntries);
 
-  const untypedPatterns =
-    patternInput?.split('\n').filter(patternValue => patternValue?.trim()) ?? [];
+  const untypedPatterns = patternInput.filter(patternValue => patternValue?.trim()) ?? [];
 
   if (untypedPatterns.length)
     builder.includeByValue(
@@ -45,8 +49,7 @@ export function buildPatternsFromInputs({
       untypedPatterns.length > 1 ? `{${untypedPatterns.join(',')}}` : untypedPatterns[0]
     );
 
-  const excludePatterns =
-    excludePatternInput?.split('\n').filter(patternValue => patternValue?.trim()) ?? [];
+  const excludePatterns = excludePatternInput.filter(patternValue => patternValue?.trim()) ?? [];
 
   if (excludePatterns.length)
     builder.excludeByValue(

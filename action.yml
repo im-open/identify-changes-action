@@ -16,15 +16,15 @@ inputs:
     required: false
 
   patterns:
-    description: Identify changes with these defined blob matching patterns outputing individual results
-    required: false
-
-  exclude-expression:
-    description: Exclude any changes from this regular expression
+    description: Identify changes with these defined blob matching patterns outputting individual results
     required: false
 
   exclude-pattern:
     description: Exclude any changes from these blob matching patterns
+    required: false
+
+  exclude-expression:
+    description: Exclude any changes from this regular expression
     required: false
 
   options:

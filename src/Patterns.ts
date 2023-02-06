@@ -69,7 +69,7 @@ export class PatternsBuilder {
     options?: PatternOptions,
     type: PatternType = PatternType.INCLUDE
   ) {
-    return new Pattern(patternValue, minimatch.makeRe(patternValue, options), type);
+    return new Pattern(patternValue, minimatch.makeRe(patternValue, options) as RegExp, type);
   }
 
   build(): Patterns {

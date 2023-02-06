@@ -47,7 +47,7 @@ jobs:
       - name: Checkout Action
         uses: actions/checkout@v3
 
-      - name: Test Summary with no action ID
+      - name: Should add Summary with no action ID - Act
         uses: ./ # Uses an action in the root directory
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
@@ -60,18 +60,20 @@ jobs:
               "readme": "**/**readme.md"
             }
 
-      - name: Should not find changes from patterns
+      - name: Should not find changes from patterns - Act
         id: not-find-changes-from-patterns
         uses: ./ # Uses an action in the root directory
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           base-reference: v1.0.0
           reference: v1.0.0-test
-          pattern: |
-            ./src/**.cs
-            src/Pattern.tests.ts
+          pattern: ./src/**.cs
 
-      - name: Should not find changes from patterns due to excludes
+      - name: Should not find changes from patterns - Assert
+        if: steps.not-find-changes-from-patterns.outputs.result != 'false'
+        run: exit 1
+
+      - name: Should not find changes from patterns due to excludes - Act
         id: not-find-changes-from-patterns-by-excludes
         uses: ./ # Uses an action in the root directory
         with:
@@ -83,7 +85,7 @@ jobs:
           exclude-pattern: |
             .github/workflows/**
 
-      - name: Assert
+      - name: Should not find changes from patterns due to excludes - Assert
         if: steps.not-find-changes-from-patterns-by-excludes.outputs.result != 'false'
         run: exit 1
 
@@ -98,11 +100,11 @@ jobs:
             **/**tests.yml
             **/**/*.js*
 
-      - name: Assert
+      - name: Should find changes from pattern - Assert
         if: steps.find-changes-from-pattern.outputs.result != 'true'
         run: exit 1
 
-      - name: Should find changes from typed patterns
+      - name: Should find changes from typed patterns - Act
         id: find-changes-from-typed-patterns
         uses: ./ # Uses an action in the root directory
         with:
@@ -118,7 +120,7 @@ jobs:
 
       - run: echo "Outputs [${{ toJSON(steps.find-changes-from-typed-patterns.outputs) }}]"
 
-      - name: Assert
+      - name: Should find changes from typed patterns - Assert
         if: >-
           ${{
             steps.find-changes-from-typed-patterns.outputs.result != 'true' ||

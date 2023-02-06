@@ -3,8 +3,22 @@ var __create = Object.create;
 var __defProp = Object.defineProperty;
 var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
 var __getOwnPropNames = Object.getOwnPropertyNames;
+var __getOwnPropSymbols = Object.getOwnPropertySymbols;
 var __getProtoOf = Object.getPrototypeOf;
 var __hasOwnProp = Object.prototype.hasOwnProperty;
+var __propIsEnum = Object.prototype.propertyIsEnumerable;
+var __defNormalProp = (obj, key, value) => key in obj ? __defProp(obj, key, { enumerable: true, configurable: true, writable: true, value }) : obj[key] = value;
+var __spreadValues = (a, b) => {
+  for (var prop in b ||= {})
+    if (__hasOwnProp.call(b, prop))
+      __defNormalProp(a, prop, b[prop]);
+  if (__getOwnPropSymbols)
+    for (var prop of __getOwnPropSymbols(b)) {
+      if (__propIsEnum.call(b, prop))
+        __defNormalProp(a, prop, b[prop]);
+    }
+  return a;
+};
 var __esm = (fn, res) => function __init() {
   return fn && (res = (0, fn[__getOwnPropNames(fn)[0]])(fn = 0)), res;
 };
@@ -53,6 +67,26 @@ var __privateSet = (obj, member, value, setter) => {
 var __privateMethod = (obj, member, method) => {
   __accessCheck(obj, member, "access private method");
   return method;
+};
+var __async = (__this, __arguments, generator) => {
+  return new Promise((resolve, reject) => {
+    var fulfilled = (value) => {
+      try {
+        step(generator.next(value));
+      } catch (e) {
+        reject(e);
+      }
+    };
+    var rejected = (value) => {
+      try {
+        step(generator.throw(value));
+      } catch (e) {
+        reject(e);
+      }
+    };
+    var step = (x) => x.done ? resolve(x.value) : Promise.resolve(x.value).then(fulfilled, rejected);
+    step((generator = generator.apply(__this, __arguments)).next());
+  });
 };
 
 // node_modules/@actions/core/lib/utils.js
@@ -2099,14 +2133,14 @@ var require_core = __commonJS({
       return val.trim();
     }
     exports.getInput = getInput2;
-    function getMultilineInput(name, options) {
+    function getMultilineInput2(name, options) {
       const inputs = getInput2(name, options).split("\n").filter((x) => x !== "");
       if (options && options.trimWhitespace === false) {
         return inputs;
       }
       return inputs.map((input) => input.trim());
     }
-    exports.getMultilineInput = getMultilineInput;
+    exports.getMultilineInput = getMultilineInput2;
     function getBooleanInput(name, options) {
       const trueValue = ["true", "True", "TRUE"];
       const falseValue = ["false", "False", "FALSE"];
@@ -8510,7 +8544,7 @@ var Pattern = class {
     __privateSet(this, _matchedFilenames, []);
   }
   isMatch(filename) {
-    const resolvedFilename = filename?.trim();
+    const resolvedFilename = filename == null ? void 0 : filename.trim();
     if (!resolvedFilename)
       return false;
     return resolvedFilename.match(this.expression) !== null;
@@ -8568,10 +8602,7 @@ var _patterns, _for, for_fn;
 var _PatternsBuilder = class {
   constructor(options) {
     __privateAdd(this, _patterns, void 0);
-    this.options = {
-      ...DEFAULT_OPTIONS,
-      ...options
-    };
+    this.options = __spreadValues(__spreadValues({}, DEFAULT_OPTIONS), options);
     __privateSet(this, _patterns, /* @__PURE__ */ new Map());
   }
   get patterns() {
@@ -8626,7 +8657,7 @@ var Patterns = class {
     __privateAdd(this, _patterns2, void 0);
     __privateAdd(this, _hasIdentified2, false);
     __privateAdd(this, _hasMatches2, false);
-    if (!patterns?.every(([id, pattern]) => id && pattern))
+    if (!(patterns == null ? void 0 : patterns.every(([id, pattern]) => id && pattern)))
       throw new TypeError("patterns cannot be empty or have empty values");
     __privateSet(this, _patterns2, patterns);
   }
@@ -8685,30 +8716,33 @@ _hasMatches2 = new WeakMap();
 var EXPRESSION_ID = "__expression";
 var UNTYPED_PATTERN_ID = "__untypedPattern";
 var excludedIdsAsOutput = [EXPRESSION_ID, UNTYPED_PATTERN_ID];
+var DEFAULT_RESULT_PROP_NAME = "result";
 function removeAllLineEndings(json) {
   return json.replaceAll(/\r?\n|\r/g, "");
 }
 function buildPatternsFromInputs({
   expressionInput: expressionInput2,
-  patternInput: patternInput2,
   typedPatternsInput: typedPatternsInput2,
-  excludeExpressionInput: excludeExpressionInput2,
+  patternInput: patternInput2,
   excludePatternInput: excludePatternInput2,
+  excludeExpressionInput: excludeExpressionInput2,
   optionsInput: optionsInput2
 }) {
+  var _a, _b;
   const options = optionsInput2 ? JSON.parse(removeAllLineEndings(optionsInput2)) : {};
   const typedPatternEntries = Object.entries(
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-argument
     typedPatternsInput2 ? JSON.parse(removeAllLineEndings(typedPatternsInput2)) : {}
-  ).filter(([, pattern]) => pattern.trim() && pattern.toLowerCase() !== "result");
+  ).filter(([, pattern]) => pattern.trim() && pattern.toLowerCase() !== DEFAULT_RESULT_PROP_NAME);
   const builder = new PatternsBuilder(options);
   builder.includes(typedPatternEntries);
-  const untypedPatterns = patternInput2?.split("\n").filter((patternValue) => patternValue?.trim()) ?? [];
+  const untypedPatterns = (_a = patternInput2.filter((patternValue) => patternValue == null ? void 0 : patternValue.trim())) != null ? _a : [];
   if (untypedPatterns.length)
     builder.includeByValue(
       UNTYPED_PATTERN_ID,
       untypedPatterns.length > 1 ? `{${untypedPatterns.join(",")}}` : untypedPatterns[0]
     );
-  const excludePatterns = excludePatternInput2?.split("\n").filter((patternValue) => patternValue?.trim()) ?? [];
+  const excludePatterns = (_b = excludePatternInput2.filter((patternValue) => patternValue == null ? void 0 : patternValue.trim())) != null ? _b : [];
   if (excludePatterns.length)
     builder.excludeByValue(
       `negate-${UNTYPED_PATTERN_ID}`,
@@ -8729,46 +8763,48 @@ function buildPatternsFromInputs({
   }
   return builder.build();
 }
-async function identifyChanges(filenames, patterns) {
-  patterns.identify(filenames);
-  for (const pattern of patterns) {
-    const [id, { value, type, isInclude, hasMatches, matchedFilenames }] = pattern;
-    const resolvedId = id.replace("__", "");
-    if (hasMatches) {
-      core.info(
-        `Changes identified for [${resolvedId}:${type}] with pattern [${value}] for filename(s):
+function identifyChanges(filenames, patterns) {
+  return __async(this, null, function* () {
+    patterns.identify(filenames);
+    for (const pattern of patterns) {
+      const [id, { value, type, isInclude, hasMatches, matchedFilenames }] = pattern;
+      const resolvedId = id.replace("__", "");
+      if (hasMatches) {
+        core.info(
+          `Changes identified for [${resolvedId}:${type}] with pattern [${value}] for filename(s):
 ${matchedFilenames.join(
-          "\n"
-        )}`
-      );
-    } else {
-      core.info(`No changes identified for [${resolvedId}:${type}] with pattern [${value}]`);
+            "\n"
+          )}`
+        );
+      } else {
+        core.info(`No changes identified for [${resolvedId}:${type}] with pattern [${value}]`);
+      }
+      core.debug(`Pattern executed [${id}]: ${JSON.stringify(pattern)}`);
+      if (!isInclude || excludedIdsAsOutput.includes(id))
+        continue;
+      core.setOutput(id, hasMatches);
     }
-    core.debug(`Pattern executed [${id}]: ${JSON.stringify(pattern)}`);
-    if (!isInclude || excludedIdsAsOutput.includes(id))
-      continue;
-    core.setOutput(id, hasMatches);
-  }
-  core.debug(`Patterns Matched ${patterns.matches.map((pattern) => pattern.value).join(", ")}`);
-  if (!patterns.hasMatches) {
-    core.warning(`No changes identified`);
-    return false;
-  }
-  if (patterns.matches.length == 1) {
-    const pattern = patterns.firstMatch();
-    core.notice(
-      `Changes identified using pattern [${pattern.value}] with matching filename [${pattern.firstMatchedFilename}]`
-    );
+    core.debug(`Patterns Matched ${patterns.matches.map((pattern) => pattern.value).join(", ")}`);
+    if (!patterns.hasMatches) {
+      core.warning(`No changes identified`);
+      return false;
+    }
+    if (patterns.matches.length == 1) {
+      const pattern = patterns.firstMatch();
+      core.notice(
+        `Changes identified using pattern [${pattern.value}] with matching filename [${pattern.firstMatchedFilename}]`
+      );
+      return true;
+    }
+    yield core.summary.addHeading(
+      github.context.action.toLowerCase() === "__self" ? "Identified Changes" : github.context.action
+    ).addList(
+      patterns.matches.map(
+        ({ value, hasMatches, firstMatchedFilename }) => `${value}: ${hasMatches ? firstMatchedFilename : "no match"}`
+      )
+    ).write();
     return true;
-  }
-  await core.summary.addHeading(
-    github.context.action.toLowerCase() === "__self" ? "Identified Changes" : github.context.action
-  ).addList(
-    patterns.matches.map(
-      ({ value, hasMatches, firstMatchedFilename }) => `${value}: ${hasMatches ? firstMatchedFilename : "no match"}`
-    )
-  ).write();
-  return true;
+  });
 }
 
 // src/index.ts
@@ -8778,50 +8814,51 @@ var referenceInput = core2.getInput("reference");
 var baseReferenceInput = core2.getInput("base-reference");
 var ownerInput = core2.getInput("owner");
 var repoInput = core2.getInput("repo");
-var expressionInput = core2.getInput("expression");
-var patternInput = core2.getInput("pattern");
+var patternInput = core2.getMultilineInput("pattern");
 var typedPatternsInput = core2.getInput("patterns");
+var expressionInput = core2.getInput("expression");
+var excludePatternInput = core2.getMultilineInput("exclude-pattern");
 var excludeExpressionInput = core2.getInput("exclude-expression");
-var excludePatternInput = core2.getInput("exclude-pattern");
 var optionsInput = core2.getInput("options");
-async function run() {
-  if (!expressionInput && patternInput && typedPatternsInput)
-    throw new TypeError("A pattern or expression is required");
-  let foundChanges = false;
-  try {
-    const octokit = github2.getOctokit(token);
-    const { owner: ownerContext, repo: repoContext } = github2.context.repo;
-    const owner = ownerInput || ownerContext;
-    const repo = repoInput || repoContext;
-    const baseReference = baseReferenceInput ? baseReferenceInput : (await octokit.rest.repos.getLatestRelease({ owner, repo })).data.tag_name;
-    const reference = referenceInput || github2.context.ref;
-    const patterns = buildPatternsFromInputs({
-      optionsInput,
-      expressionInput,
-      patternInput,
-      typedPatternsInput,
-      excludeExpressionInput,
-      excludePatternInput
-    });
-    console.info("Processed Inputs", {
-      reference,
-      baseReference,
-      includes: patterns.includes,
-      excludes: patterns.excludes
-    });
-    const { files } = (await octokit.rest.repos.compareCommitsWithBasehead({
-      owner,
-      repo,
-      basehead: `${baseReference}...${reference}`
-    })).data;
-    const filenames = files?.filter((file) => file.status != "unchanged").map(({ filename }) => filename) ?? [];
-    console.debug("Filenames changed", filenames);
-    foundChanges = await identifyChanges(filenames, patterns);
-  } catch (error) {
-    throw error;
-  } finally {
-    core2.setOutput("result", foundChanges);
-  }
+function run() {
+  return __async(this, null, function* () {
+    var _a;
+    if (!expressionInput && !patternInput.length && !typedPatternsInput.length)
+      throw new TypeError("A pattern or expression is required");
+    let foundChanges = false;
+    try {
+      const octokit = github2.getOctokit(token);
+      const { owner: ownerContext, repo: repoContext } = github2.context.repo;
+      const owner = ownerInput || ownerContext;
+      const repo = repoInput || repoContext;
+      const baseReference = baseReferenceInput ? baseReferenceInput : (yield octokit.rest.repos.getLatestRelease({ owner, repo })).data.tag_name;
+      const reference = referenceInput || github2.context.ref;
+      const patterns = buildPatternsFromInputs({
+        optionsInput,
+        patternInput,
+        excludePatternInput,
+        typedPatternsInput,
+        expressionInput,
+        excludeExpressionInput
+      });
+      console.info("Processed Inputs", {
+        reference,
+        baseReference,
+        includes: patterns.includes,
+        excludes: patterns.excludes
+      });
+      const { files } = (yield octokit.rest.repos.compareCommitsWithBasehead({
+        owner,
+        repo,
+        basehead: `${baseReference}...${reference}`
+      })).data;
+      const filenames = (_a = files == null ? void 0 : files.filter((file) => file.status != "unchanged").map(({ filename }) => filename)) != null ? _a : [];
+      console.debug("Filenames changed", filenames);
+      foundChanges = yield identifyChanges(filenames, patterns);
+    } finally {
+      core2.setOutput("result", foundChanges);
+    }
+  });
 }
 run().catch((error) => {
   core2.setFailed(error.message);
