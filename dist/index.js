@@ -8853,7 +8853,7 @@ function run() {
         basehead: `${baseReference}...${reference}`
       })).data;
       const filenames = (_a = files == null ? void 0 : files.filter((file) => file.status != "unchanged").map(({ filename }) => filename)) != null ? _a : [];
-      console.debug("Filenames changed", filenames);
+      console.debug("Filenames that have changed", filenames);
       foundChanges = yield identifyChanges(filenames, patterns);
     } finally {
       core2.setOutput("result", foundChanges);

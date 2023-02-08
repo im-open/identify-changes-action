@@ -9,7 +9,6 @@ on:
       - 'package.json'
 
   workflow_dispatch:
-  workflow_call:
 
 concurrency:
   # https://docs.github.com/en/actions/using-jobs/using-concurrency#example-using-a-fallback-value

@@ -65,7 +65,7 @@ async function run() {
     const filenames =
       files?.filter(file => file.status != 'unchanged').map(({ filename }) => filename) ?? [];
 
-    console.debug('Filenames changed', filenames);
+    console.debug('Filenames that have changed', filenames);
 
     foundChanges = await identifyChanges(filenames, patterns);
   } finally {
