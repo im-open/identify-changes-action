@@ -3,8 +3,7 @@ on:
   pull_request:
     paths:
       - '.github/workflows/tests.yml'
-      - 'dist/**'
-      - '/src/**.test.ts'
+      - '/src/**'
       - 'action.yml'
       - 'package-lock.json'
       - 'package.json'
