@@ -3,14 +3,12 @@ on:
   pull_request:
     paths:
       - '.github/workflows/tests.yml'
-      - 'dist/**'
-      - '/src/**.test.ts'
+      - '/src/**'
       - 'action.yml'
       - 'package-lock.json'
       - 'package.json'
 
   workflow_dispatch:
-  workflow_call:
 
 concurrency:
   # https://docs.github.com/en/actions/using-jobs/using-concurrency#example-using-a-fallback-value
