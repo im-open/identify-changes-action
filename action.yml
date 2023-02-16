@@ -20,7 +20,7 @@ inputs:
     required: false
 
   exclude-pattern:
-    description: Exclude any changes from these blob matching patterns
+    description: Exclude any changes from blob matching patterns
     required: false
 
   exclude-expression:
