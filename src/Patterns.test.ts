@@ -142,8 +142,6 @@ test('should find files in patterns but exclude others', () => {
     './testFolder2/abc/another.test.js'
   ]);
 
-  console.log(JSON.stringify(patterns));
-
   expect(patterns.hasMatches).toBeTruthy();
   expect([...patterns]).toHaveLength(3);
   expect(patterns.includes).toHaveLength(2);
