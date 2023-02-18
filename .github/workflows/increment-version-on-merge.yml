@@ -58,4 +58,4 @@ jobs:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           sha: ${{ steps.version.outputs.NEXT_VERSION_SHA }}
           source-tag: ${{ steps.version.outputs.NEXT_VERSION }}
-          target-tag: ${{ steps.version.outputs.NEXT_MAJOR_VERSION }}
+          include-major: true
