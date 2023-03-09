@@ -58,7 +58,8 @@ async function run() {
       await octokit.rest.repos.compareCommitsWithBasehead({
         owner: owner,
         repo: repo,
-        basehead: `${baseReference}...${reference}`
+        basehead: `${baseReference}...${reference}`,
+        per_page: 30
       })
     ).data;
 
