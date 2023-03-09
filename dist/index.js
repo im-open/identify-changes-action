@@ -8850,7 +8850,8 @@ function run() {
       const { files } = (yield octokit.rest.repos.compareCommitsWithBasehead({
         owner,
         repo,
-        basehead: `${baseReference}...${reference}`
+        basehead: `${baseReference}...${reference}`,
+        per_page: 30
       })).data;
       const filenames = (_a = files == null ? void 0 : files.filter((file) => file.status != "unchanged").map(({ filename }) => filename)) != null ? _a : [];
       console.debug("Filenames that have changed", filenames);
