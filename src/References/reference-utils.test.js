@@ -87,6 +87,11 @@ it('Should validate sha reference', async () => {
   expect(reference.type).toBe(ReferenceType.sha);
 });
 
+it('Should validate branch ref', async () => {
+  const reference = await validateReference(octokit, 'refs/heads/main', true);
+  expect(reference.sha).toBe('12345');
+});
+
 it('Should validate branch reference', async () => {
   const reference = await validateReference(octokit, GitReference.parse('main'));
   expect(reference.sha).toBe('12345');
@@ -152,7 +157,9 @@ it('Should throw no release exists on main branch', async () => {
     error = e;
   } finally {
     expect(error).toEqual(
-      new Error('Unable to resolve latest release. No published release exists on the repo.')
+      new Error(
+        'Unable to resolve latest release. No published release exists on the repo. Did you mean to attempt to get latest from release?'
+      )
     );
   }
 });

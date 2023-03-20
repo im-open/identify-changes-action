@@ -1,161 +1,188 @@
 import { GlobBuilder } from './GlobsBuilder';
 
-test('should not find single file in single pattern', () => {
+test('should not find single file in single glob expression', () => {
   const builder = new GlobBuilder();
-  builder.includeByGlobExpression('testId', './testFolder/**/*.test.js');
+  builder.includeByGlobPattern('testName', './testFolder/**/*.test.js');
 
-  const patterns = builder.build();
-  patterns.identify(['./testFolder/something.test.ts']);
+  const matchers = builder.build();
+  matchers.identify(['./testFolder/something.test.ts']);
 
-  expect(patterns.hasMatches).toBeFalsy();
-  expect([...patterns]).toHaveLength(1);
-  expect(patterns.includes).toHaveLength(1);
-  expect(patterns.matches).toHaveLength(0);
+  expect(matchers.hasMatches).toBeFalsy();
+  expect([...matchers]).toHaveLength(1);
+  expect(matchers.includes).toHaveLength(1);
+  expect(matchers.matches).toHaveLength(0);
 
-  const [[, pattern]] = patterns;
-  expect(pattern.firstMatchedFilename).toBeUndefined();
+  const [[, matcher]] = matchers;
+  expect(matcher.firstMatchedFilename).toBeUndefined();
 });
 
-test('should find single file in single pattern', () => {
+test('should find single file in single glob expression', () => {
   const builder = new GlobBuilder();
-  builder.includeByGlobExpression('testId', './testFolder/**/*.test.js');
+  builder.includeByGlobPattern('testName', './testFolder/**/*.test.js');
 
-  const patterns = builder.build();
-  patterns.identify(['./testFolder/something.test.js']);
+  const matchers = builder.build();
+  matchers.identify(['./testFolder/something.test.js']);
 
-  expect(patterns.hasMatches).toBeTruthy();
-  expect([...patterns]).toHaveLength(1);
-  expect(patterns.includes).toHaveLength(1);
-  expect(patterns.matches).toHaveLength(1);
+  expect(matchers.hasMatches).toBeTruthy();
+  expect([...matchers]).toHaveLength(1);
+  expect(matchers.includes).toHaveLength(1);
+  expect(matchers.matches).toHaveLength(1);
 
-  const pattern = patterns.firstMatch();
-  expect(pattern.firstMatchedFilename).toBe('./testFolder/something.test.js');
+  const matcher = matchers.firstMatch();
+  expect(matcher.firstMatchedFilename).toBe('./testFolder/something.test.js');
 });
 
-test('should find file in single pattern from list of files', () => {
+test('should find file in single glob expression from list of files', () => {
   const builder = new GlobBuilder();
-  builder.includeByGlobExpression('testId', './testFolder/**/*.test.js');
+  builder.includeByGlobPattern('testName', './testFolder/**/*.test.js');
 
-  const patterns = builder.build();
-  patterns.identify(['./testFolder/something.test.js', './testFolder/abc/another.test.wrong']);
+  const matchers = builder.build();
+  matchers.identify(['./testFolder/something.test.js', './testFolder/abc/another.test.wrong']);
 
-  expect(patterns.hasMatches).toBeTruthy();
-  expect([...patterns]).toHaveLength(1);
-  expect(patterns.includes).toHaveLength(1);
-  expect(patterns.matches).toHaveLength(1);
+  expect(matchers.hasMatches).toBeTruthy();
+  expect([...matchers]).toHaveLength(1);
+  expect(matchers.includes).toHaveLength(1);
+  expect(matchers.matches).toHaveLength(1);
 
-  const pattern = patterns.firstMatch();
-  expect(pattern.firstMatchedFilename).toBe('./testFolder/something.test.js');
-  expect(pattern.matchedFilenames).toHaveLength(1);
+  const matcher = matchers.firstMatch();
+  expect(matcher.firstMatchedFilename).toBe('./testFolder/something.test.js');
+  expect(matcher.matchedFilenames).toHaveLength(1);
 });
 
-test('should find files in single pattern from list of files', () => {
+test('should find files in single glob expression from list of files', () => {
   const builder = new GlobBuilder();
-  builder.includeByGlobExpression('testId', './testFolder/**/*.test.js');
+  builder.includeByGlobPattern('testName', './testFolder/**/*.test.js');
 
-  const patterns = builder.build();
-  patterns.identify(['./testFolder/something.test.js', './testFolder/abc/another.test.js']);
+  const matchers = builder.build();
+  matchers.identify(['./testFolder/something.test.js', './testFolder/abc/another.test.js']);
 
-  expect(patterns.hasMatches).toBeTruthy();
-  expect([...patterns]).toHaveLength(1);
-  expect(patterns.includes).toHaveLength(1);
-  expect(patterns.matches).toHaveLength(1);
+  expect(matchers.hasMatches).toBeTruthy();
+  expect([...matchers]).toHaveLength(1);
+  expect(matchers.includes).toHaveLength(1);
+  expect(matchers.matches).toHaveLength(1);
 
-  const [[id, pattern]] = patterns;
-  expect(id).toBe('testId');
-  expect(pattern.firstMatchedFilename).toBe('./testFolder/something.test.js');
-  expect(pattern.matchedFilenames).toEqual([
+  const [[name, matcher]] = matchers;
+  expect(name).toBe('testName');
+  expect(matcher.firstMatchedFilename).toBe('./testFolder/something.test.js');
+  expect(matcher.matchedFilenames).toEqual([
     './testFolder/something.test.js',
     './testFolder/abc/another.test.js'
   ]);
 });
 
-test('should find files in patterns from list of files', () => {
+test('should find files in glob expressions from list of files', () => {
   const builder = new GlobBuilder();
-  builder.includeByGlobExpression('testId1', './testFolder1/**/*.test.js');
-  builder.includeByGlobExpression('testId2', './testFolder2/**/*.test.js');
+  builder.includeByGlobPattern('test', './{testFolder1,testFolder2,testFolder3}/**/*.test.js');
 
-  const patterns = builder.build();
-  patterns.identify([
+  const matchers = builder.build();
+  matchers.identify([
+    './testFolder1/something.test.js',
+    './testFolder1/abc/another.test.js',
+    './testFolder2/abc/another.test.js',
+    './testFolder3/not-find.js'
+  ]);
+
+  expect(matchers.hasMatches).toBeTruthy();
+
+  const [[name, matcher]] = matchers;
+  expect(name).toBe('test');
+  expect(matcher.matchedFilenames).toEqual([
+    './testFolder1/something.test.js',
+    './testFolder1/abc/another.test.js',
+    './testFolder2/abc/another.test.js'
+  ]);
+  expect(matcher.isInclude).toBeTruthy();
+  expect(matcher.isInclude).toBeTruthy();
+});
+
+test('should find files in glob expression from list of files but not others', () => {
+  const builder = new GlobBuilder();
+  builder.includeByGlobPattern('testName1', './testFolder1/**/*.test.js');
+  builder.includeByGlobPattern('testName2', './testFolder2/**/*.test.js');
+  builder.includeByGlobPattern('testName4', './testFolder4/**/*.test.js');
+
+  const matchers = builder.build();
+  matchers.identify([
     './testFolder1/something.test.js',
     './testFolder1/abc/another.test.js',
     './testFolder2/abc/another.test.js',
     './testFolder3/not-find.test.js'
   ]);
 
-  expect(patterns.hasMatches).toBeTruthy();
-  expect([...patterns]).toHaveLength(2);
-  expect(patterns.includes).toHaveLength(2);
-  expect(patterns.matches).toHaveLength(2);
+  expect(matchers.hasMatches).toBeTruthy();
+  expect([...matchers]).toHaveLength(3);
+  expect(matchers.includes).toHaveLength(3);
+  expect(matchers.matches).toHaveLength(2);
 
-  const [[id, pattern1], [, pattern2]] = patterns;
-  expect(id).toBe('testId1');
-  expect(pattern1.matchedFilenames).toEqual([
+  const [[, matcher1], [, matcher2], [matcher3Name, matcher3]] = matchers;
+  expect(matcher1.matchedFilenames).toEqual([
     './testFolder1/something.test.js',
     './testFolder1/abc/another.test.js'
   ]);
-  expect(pattern1.isInclude).toBeTruthy();
-  expect(pattern2.matchedFilenames).toEqual(['./testFolder2/abc/another.test.js']);
-  expect(pattern2.isInclude).toBeTruthy();
+  expect(matcher2.matchedFilenames).toEqual(['./testFolder2/abc/another.test.js']);
+  expect(matcher3.hasMatches).toBeFalsy();
+  expect(matcher3Name).toBe('testName4');
 });
 
-test('should find files in patterns from list of files but not others', () => {
+test('should find files in glob expression but exclude others', () => {
   const builder = new GlobBuilder();
-  builder.includeByGlobExpression('testId1', './testFolder1/**/*.test.js');
-  builder.includeByGlobExpression('testId2', './testFolder2/**/*.test.js');
-  builder.includeByGlobExpression('testId4', './testFolder4/**/*.test.js');
+  builder.includeByGlobPattern('testName1', './testFolder1/**/*.test.js');
+  builder.includeByGlobPattern('testName2', './testFolder2/**/*.test.js');
+  builder.excludeByGlobPattern('testName4', './**/exclude.test.js');
 
-  const patterns = builder.build();
-  patterns.identify([
-    './testFolder1/something.test.js',
-    './testFolder1/abc/another.test.js',
-    './testFolder2/abc/another.test.js',
-    './testFolder3/not-find.test.js'
-  ]);
-
-  expect(patterns.hasMatches).toBeTruthy();
-  expect([...patterns]).toHaveLength(3);
-  expect(patterns.includes).toHaveLength(3);
-  expect(patterns.matches).toHaveLength(2);
-
-  const [[, pattern1], [, pattern2], [id, pattern3]] = patterns;
-  expect(id).toBe('testId4');
-  expect(pattern1.matchedFilenames).toEqual([
-    './testFolder1/something.test.js',
-    './testFolder1/abc/another.test.js'
-  ]);
-  expect(pattern2.matchedFilenames).toEqual(['./testFolder2/abc/another.test.js']);
-  expect(pattern3.hasMatches).toBeFalsy();
-});
-
-test('should find files in patterns but exclude others', () => {
-  const builder = new GlobBuilder();
-  builder.includeByGlobExpression('testId1', './testFolder1/**/*.test.js');
-  builder.includeByGlobExpression('testId2', './testFolder2/**/*.test.js');
-  builder.excludeByGlobExpression('testId4', './**/exclude.test.js');
-
-  const patterns = builder.build();
-  patterns.identify([
+  const matchers = builder.build();
+  matchers.identify([
     './testFolder1/something.test.js',
     './testFolder1/abc/another.test.js',
     './testFolder1/exclude.test.js',
     './testFolder2/abc/another.test.js'
   ]);
 
-  expect(patterns.hasMatches).toBeTruthy();
-  expect([...patterns]).toHaveLength(3);
-  expect(patterns.includes).toHaveLength(2);
-  expect(patterns.excludes).toHaveLength(1);
-  expect(patterns.matches).toHaveLength(2);
+  expect(matchers.hasMatches).toBeTruthy();
+  expect([...matchers]).toHaveLength(3);
+  expect(matchers.includes).toHaveLength(2);
+  expect(matchers.excludes).toHaveLength(1);
+  expect(matchers.matches).toHaveLength(2);
 
-  const [[, pattern1], [id, pattern2], [, pattern3]] = patterns;
-  expect(id).toBe('testId2');
-  expect(pattern1.matchedFilenames).toEqual([
+  const [[, matcher1], [name2, matcher2], [, matcher3]] = matchers;
+  expect(name2).toBe('testName2');
+  expect(matcher1.matchedFilenames).toEqual([
     './testFolder1/something.test.js',
     './testFolder1/abc/another.test.js'
   ]);
-  expect(pattern2.matchedFilenames).toEqual(['./testFolder2/abc/another.test.js']);
-  expect(pattern3.matchedFilenames).toEqual(['./testFolder1/exclude.test.js']);
-  expect(pattern3.hasMatches).toBeTruthy();
-  expect(pattern3.isInclude).toBeFalsy();
+  expect(matcher2.matchedFilenames).toEqual(['./testFolder2/abc/another.test.js']);
+  expect(matcher3.matchedFilenames).toEqual(['./testFolder1/exclude.test.js']);
+  expect(matcher3.hasMatches).toBeTruthy();
+  expect(matcher3.isInclude).toBeFalsy();
+});
+
+test('should find files from typed glob expressions', () => {
+  const builder = new GlobBuilder();
+  builder.includes([
+    ['testName1', './testFolder1/**/*.test.js'],
+    ['testName2', './testFolder2/**/*.test.js']
+  ]);
+
+  const matchers = builder.build();
+  matchers.identify([
+    './testFolder1/something.test.js',
+    './testFolder1/abc/another.test.js',
+    './testFolder2/abc/another.test.js',
+    './testFolder3/not-find.test.js'
+  ]);
+
+  expect(matchers.hasMatches).toBeTruthy();
+  expect([...matchers]).toHaveLength(2);
+  expect(matchers.includes).toHaveLength(2);
+  expect(matchers.matches).toHaveLength(2);
+
+  const [[name, matcher1], [, matcher2]] = matchers;
+  expect(name).toBe('testName1');
+  expect(matcher1.matchedFilenames).toEqual([
+    './testFolder1/something.test.js',
+    './testFolder1/abc/another.test.js'
+  ]);
+  expect(matcher1.isInclude).toBeTruthy();
+  expect(matcher2.matchedFilenames).toEqual(['./testFolder2/abc/another.test.js']);
+  expect(matcher2.isInclude).toBeTruthy();
 });

@@ -1,7 +1,7 @@
 import { context } from '@actions/github';
 
 export type Filename = string;
-export type GlobExpression = string;
+export type GlobPattern = string;
 
 export const REFS_HEADS = `refs/heads/`;
 export const REFS_TAGS = `refs/tags/`;

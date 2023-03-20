@@ -1,7 +1,7 @@
 import Glob, { GlobType } from './Glob';
 import minimatch from 'minimatch';
 import GlobMatches, { GlobMatcher } from './GlobMatches';
-import { GlobExpression } from '../globals';
+import { GlobPattern } from '../globals';
 
 type GlobEntry = [name: string, glob: Glob];
 
@@ -49,32 +49,39 @@ export class GlobBuilder {
     return this.#globs.set(name, glob);
   }
 
-  includeByExpression(name: string, glob: GlobExpression, expression: RegExp) {
-    return this.add(name, new Glob(glob, expression, GlobType.include));
+  includeByExpression(name: string, globPattern: GlobPattern, expression: RegExp) {
+    return this.add(name, new Glob(globPattern, expression, GlobType.include));
   }
 
-  includeByGlobExpression(name: string, globExpression: GlobExpression) {
-    return this.add(name, GlobBuilder.for(globExpression, this.globExpressionOptions));
+  includeByGlobPattern(name: string, globPattern: GlobPattern) {
+    return this.add(name, GlobBuilder.for(globPattern, this.globExpressionOptions));
   }
 
-  includes(entries: [name: string, globExpression: GlobExpression][]) {
-    const resolvedEntries = entries.map<GlobEntry>(([name, glob]) => [
+  includes(entries: [name: string, globPattern: GlobPattern][]) {
+    const resolvedEntries = entries.map<GlobEntry>(([name, globPattern]) => [
       name,
-      GlobBuilder.for(glob, this.globExpressionOptions)
+      GlobBuilder.for(globPattern, this.globExpressionOptions)
     ]);
     this.#globs = new Map([...this.#globs, ...resolvedEntries]);
   }
 
-  excludeByExpression(name: string, glob: GlobExpression, expression: RegExp) {
-    return this.add(name, new Glob(glob, expression, GlobType.exclude));
+  excludeByExpression(name: string, globPattern: GlobPattern, expression: RegExp) {
+    return this.add(name, new Glob(globPattern, expression, GlobType.exclude));
   }
 
-  excludeByGlobExpression(name: string, glob: GlobExpression) {
-    return this.add(name, GlobBuilder.for(glob, this.globExpressionOptions, GlobType.exclude));
+  excludeByGlobPattern(name: string, globPattern: GlobPattern) {
+    return this.add(
+      name,
+      GlobBuilder.for(globPattern, this.globExpressionOptions, GlobType.exclude)
+    );
   }
 
-  static for(glob: string, options?: GlobExpressionOptions, type: GlobType = GlobType.include) {
-    return new Glob(glob, minimatch.makeRe(glob, options) as RegExp, type);
+  static for(
+    globPattern: string,
+    options?: GlobExpressionOptions,
+    type: GlobType = GlobType.include
+  ) {
+    return new Glob(globPattern, minimatch.makeRe(globPattern, options) as RegExp, type);
   }
 
   build(): GlobMatches {

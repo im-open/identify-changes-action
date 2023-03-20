@@ -131,7 +131,7 @@ jobs:
           fallback-to-workflow-context: false
           patterns: |
             {
-              "build": "**/**.js,**/**tests.yml,**/**readme.md,**/**.json",
+              "build": "**/**{tests.yml,readme.md,.json,.js}",
               "foo": "**/**foo.md"
             }
 
@@ -146,32 +146,22 @@ jobs:
           }}
         run: exit 1
 
-      # Should find changes from typed patterns
+      # Should not find changes from pattern in tag without base reference
       # -----------
 
-      - name: Should find changes from typed patterns - Act
-        id: find-changes-from-typed-patterns
+      - name: Should not find changes from pattern in tag without base reference - Act
+        id: fail-by-tag-without-base-reference
+        continue-on-error: true
         uses: ./
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
-          #          base-reference: v1.0.0
           reference: v1.0.0-test
           fallback-to-workflow-context: false
-          patterns: |
-            {
-              "build": "**/**.js,**/**tests.yml,**/**readme.md,**/**.json",
-              "foo": "**/**foo.md"
-            }
+          pattern: |
+            **/**.*
 
-      - run: echo "Outputs [${{ toJSON(steps.find-changes-from-typed-patterns.outputs) }}]"
-
-      - name: Should find changes from typed patterns - Assert
-        if: >-
-          ${{
-            steps.find-changes-from-typed-patterns.outputs.result != 'true' ||
-            steps.find-changes-from-typed-patterns.outputs.build != 'true' ||
-            steps.find-changes-from-typed-patterns.outputs.foo != 'false'
-          }}
+      - name: Should not find changes from pattern in tag without base reference - Assert
+        if: steps.fail-by-tag-without-base-reference.outcome != 'failure'
         run: exit 1
 
       # Should find changes from pattern in branch
@@ -225,10 +215,10 @@ jobs:
         if: steps.find-changes-by-sha.outputs.result != 'true'
         run: exit 1
 
-      # Should find changes from pattern in latest release when main is compared against itself
+      # Should find changes from pattern in last PR merged to main when compared against itself
       # -----------
 
-      - name: Should find changes from pattern in latest release when main is compared against itself  - Act
+      - name: Should find changes from pattern in last PR merged to main when compared against itself  - Act
         id: find-changes-by-latest
         uses: ./
         with:
@@ -238,6 +228,6 @@ jobs:
           pattern: |
             **/**.*
 
-      - name: Should find changes from pattern in latest release when main is compared against itself  - Assert
+      - name: Should find changes from pattern in last PR merged to main when compared against itself  - Assert
         if: steps.find-changes-by-latest.outputs.result != 'true'
         run: exit 1

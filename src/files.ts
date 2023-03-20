@@ -48,7 +48,7 @@ async function getFilesFromPullRequest(
 }
 
 async function getFilesFromCommits(octokit: Octokit, reference: GitReference): Promise<Filename[]> {
-  let baseReference = GitReference.parse(baseReferenceInput);
+  let baseReference = GitReference.parse(baseReferenceInput || defaultBranchInput);
 
   if (!fallbackToLatest && !fallbackToLatestIfDefault && !failOnUnknownReferenceType) {
     core.debug(`Parsed base reference ${JSON.stringify(baseReference, undefined, 2)}`);
@@ -76,13 +76,13 @@ async function getFilesFromCommits(octokit: Octokit, reference: GitReference): P
     throw new Error(`Base reference is unknown [${baseReference}]`);
   }
 
-  const baseLog = baseReference.sha || baseReference.value;
+  const baseLog = baseReference.sha || baseReference.short;
   if (!baseLog) {
     console.warn(`Base log is empty, unable to find commits`);
     return [];
   }
 
-  const headLog = reference.sha || reference.value;
+  const headLog = reference.sha || reference.short;
   if (!headLog) {
     console.warn(`Head log is empty, unable to find commits`);
     return [];
@@ -90,7 +90,7 @@ async function getFilesFromCommits(octokit: Octokit, reference: GitReference): P
 
   const files = await getFilesFromBasehead(octokit, headLog, baseLog);
   console.info(
-    `Found ${files.length} files in using base log [${baseLog}] and head log[${headLog}]`
+    `Found ${files.length} files in using base log [${baseLog}] and head log [${headLog}]`
   );
   core.debug(JSON.stringify(files, undefined, 2));
 
@@ -129,8 +129,6 @@ export async function getAllFiles(octokit: Octokit, referenceRaw?: string): Prom
   }
 
   console.info('No associated PR found!');
-  if (!baseReferenceInput) return [];
-
   console.info('Attempting to identify files using base reference...');
   return await getFilesFromCommits(octokit, reference);
 }

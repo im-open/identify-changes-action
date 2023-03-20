@@ -1,6 +1,6 @@
 import * as core from '@actions/core';
 import * as github from '@actions/github';
-import { OUTPUT_RESULT_NAME, Filename, GlobExpression } from './globals';
+import { OUTPUT_RESULT_NAME, Filename, GlobPattern } from './globals';
 import GlobMatches from './Globs/GlobMatches';
 import { GlobExpressionOptions, GlobBuilder } from './Globs/GlobsBuilder';
 
@@ -36,13 +36,12 @@ export function buildGlobsFromInputs({
     ? (JSON.parse(removeAllLineEndings(optionsInput)) as unknown as GlobExpressionOptions)
     : ({} as GlobExpressionOptions);
 
-  const typedPatternEntries = Object.entries<GlobExpression>(
+  const typedPatternEntries = Object.entries<GlobPattern>(
     typedPatternsInput
       ? (JSON.parse(removeAllLineEndings(typedPatternsInput)) as Record<string, string>)
       : ({} as Record<string, string>)
   ).filter(
-    ([, globExpression]) =>
-      globExpression.trim() && globExpression.toLowerCase() !== OUTPUT_RESULT_NAME
+    ([, globPattern]) => globPattern.trim() && globPattern.toLowerCase() !== OUTPUT_RESULT_NAME
   );
 
   const builder = new GlobBuilder({ globExpressionOptions });
@@ -50,8 +49,9 @@ export function buildGlobsFromInputs({
 
   const untypedPatterns = patternInput.filter(patternValue => patternValue?.trim()) ?? [];
 
+  // TODO: joining like this does not work
   if (untypedPatterns.length)
-    builder.includeByGlobExpression(
+    builder.includeByGlobPattern(
       ReservedMatcherName.untyped,
       untypedPatterns.length > 1 ? `{${untypedPatterns.join(',')}}` : untypedPatterns[0]
     );
@@ -59,7 +59,7 @@ export function buildGlobsFromInputs({
   const excludePatterns = excludePatternInput.filter(patternValue => patternValue?.trim()) ?? [];
 
   if (excludePatterns.length)
-    builder.excludeByGlobExpression(
+    builder.excludeByGlobPattern(
       `negate-${ReservedMatcherName.untyped}`,
       excludePatterns.length > 1 ? `{${excludePatterns.join(',')}}` : excludePatterns[0]
     );
@@ -90,28 +90,28 @@ export default async function identifyChanges(
 
   for (const matcher of matchers) {
     const [name, { glob, isInclude, hasMatches, matchedFilenames }] = matcher;
+    core.debug(`Glob [${name}]: ${JSON.stringify(matcher)}`);
 
     const sanitizedName = name.replace('__', '');
 
     if (hasMatches) {
       core.info(
         `Changes identified for [${sanitizedName}:${glob.type}] with glob [${
-          glob.value
+          glob.pattern
         }] for filename(s):\n${matchedFilenames.join('\n')}`
       );
     } else {
       core.info(
-        `No changes identified for [${sanitizedName}:${glob.type}] with glob [${glob.value}]`
+        `No changes identified for [${sanitizedName}:${glob.type}] with glob [${glob.pattern}]`
       );
     }
-    core.debug(`Glob [${name}]: ${JSON.stringify(matcher)}`);
 
     if (!isInclude || excludeNamesAsOutput.includes(name as ReservedMatcherName)) continue;
     core.setOutput(name, hasMatches);
   }
 
   core.debug(
-    `Glob expressions matched ${matchers.matches.map(pattern => pattern.glob.value).join(', ')}`
+    `Glob expressions matched ${matchers.matches.map(pattern => pattern.glob.pattern).join(', ')}`
   );
 
   if (!matchers.hasMatches) {
@@ -122,7 +122,7 @@ export default async function identifyChanges(
   if (matchers.matches.length == 1) {
     const matcher = matchers.firstMatch();
     core.notice(
-      `Changes identified using [${matcher.glob.value}] with matching filename [${matcher.firstMatchedFilename}]`
+      `Changes identified using [${matcher.glob.pattern}] with matching filename [${matcher.firstMatchedFilename}]`
     );
     return true;
   }
@@ -134,17 +134,13 @@ export default async function identifyChanges(
         ? 'Identified Changes'
         : github.context.action
     )
-    .addRaw(
-      `Total of ${matchers.matches.length} out of ${matchers.count} matched expressions identified.`,
-      true
-    )
-    .addSeparator()
+    .addRaw(`${matchers.totalMatches} out of ${matchers.count} expressions matched.`, true)
     .addDetails(
-      `Matched expression details`,
-      matchers.matches
+      `Result details`,
+      matchers.matchers
         .map(
           ({ glob, hasMatches, firstMatchedFilename }) =>
-            `${hasMatches ? '✔️' : '❌'}<strong>${glob.value}</strong> 🟰️ ${
+            `${hasMatches ? '✔️' : '❌'} <strong>${glob.pattern}</strong> 🟰️ ${
               hasMatches ? firstMatchedFilename : 'no match'
             }`
         )

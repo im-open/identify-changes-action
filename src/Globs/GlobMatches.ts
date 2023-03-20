@@ -67,7 +67,7 @@ export class GlobMatcher {
 }
 
 export default class GlobMatches implements Iterable<GlobMatcherEntry> {
-  readonly #matchers: GlobMatcherEntry[];
+  readonly #matcherEntries: GlobMatcherEntry[];
   #hasIdentified = false;
   #hasMatches = false;
 
@@ -75,11 +75,22 @@ export default class GlobMatches implements Iterable<GlobMatcherEntry> {
     if (!matchers?.every(([name, glob]) => name && glob instanceof GlobMatcher))
       throw new TypeError('matchers cannot be empty or have empty values');
 
-    this.#matchers = matchers;
+    this.#matcherEntries = matchers;
   }
 
   get count() {
-    return this.#matchers.length;
+    return this.#matcherEntries.length;
+  }
+
+  get totalMatches() {
+    return this.matches.length;
+  }
+
+  get matchers() {
+    return this.#matcherEntries.map(([, matcher]) => {
+      const { glob, hasMatches, firstMatchedFilename } = matcher;
+      return { glob, hasMatches, firstMatchedFilename };
+    });
   }
 
   firstMatch(): GlobMatcher {
@@ -89,16 +100,27 @@ export default class GlobMatches implements Iterable<GlobMatcherEntry> {
   }
 
   get includes(): GlobMatcher[] {
-    return this.#matchers.filter(([, matcher]) => matcher.isInclude).map(([, matcher]) => matcher);
+    return this.#matcherEntries
+      .filter(([, matcher]) => matcher.isInclude)
+      .map(([, matcher]) => matcher);
   }
 
   get excludes(): GlobMatcher[] {
-    return this.#matchers.filter(([, matcher]) => !matcher.isInclude).map(([, matcher]) => matcher);
+    return this.#matcherEntries
+      .filter(([, matcher]) => !matcher.isInclude)
+      .map(([, matcher]) => matcher);
   }
 
   get matches(): GlobMatcher[] {
     if (!this.#hasIdentified) throw new TypeError('Must first identify matches');
     return this.includes.filter(matcher => matcher.hasMatches);
+  }
+
+  get matchedFilenames(): Filename[] {
+    if (!this.#hasIdentified) throw new TypeError('Must first identify matches');
+    return this.includes
+      .filter(matcher => matcher.hasMatches)
+      .flatMap(matcher => matcher.matchedFilenames);
   }
 
   get hasMatches() {
@@ -120,18 +142,18 @@ export default class GlobMatches implements Iterable<GlobMatcherEntry> {
   }
 
   [Symbol.iterator]() {
-    return this.#matchers[Symbol.iterator]();
+    return this.#matcherEntries[Symbol.iterator]();
   }
 
   toJSON() {
     return {
       hasMatches: this.#hasMatches,
       hasIdentified: this.#hasIdentified,
-      matchers: Object.fromEntries(this.#matchers)
+      matchers: Object.fromEntries(this.#matcherEntries)
     };
   }
 
   toString() {
-    return this.#matchers.map(([, matcher]) => matcher.toString()).join(', ');
+    return this.#matcherEntries.map(([, matcher]) => matcher.toString()).join(', ');
   }
 }

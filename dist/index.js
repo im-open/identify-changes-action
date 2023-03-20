@@ -7944,11 +7944,10 @@ var _GitReference = class {
       );
     }
     this.type = sanitized ? type : "unknown" /* unknown */;
+    this.short = short;
     this.raw = sanitized;
     if (type === "sha" /* sha */) {
       __privateSet(this, _sha, sanitized);
-    } else {
-      this.short = short;
     }
     const prefix = referenceTypeMapper[type];
     if (!prefix || !short)
@@ -8300,13 +8299,13 @@ function validateReference(octokit, raw, force = false) {
     }
     console.info(`Attempting to identify reference [${raw}]...`);
     core2.debug(`Validating reference ${JSON.stringify(reference, void 0, 2)}`);
-    const tagReference = reference.isUnknown || reference.isTag ? yield getTagReference(octokit, reference.value) : void 0;
+    const tagReference = reference.isUnknown || reference.isTag ? yield getTagReference(octokit, reference.short) : void 0;
     if (tagReference) {
       console.info("Reference identified as tag!");
       return tagReference;
     }
     console.info("Not identified as tag, attempting lookup as branch...");
-    const branchReference = reference.isUnknown || reference.isBranch ? yield getBranchReference(octokit, reference.value) : void 0;
+    const branchReference = reference.isUnknown || reference.isBranch ? yield getBranchReference(octokit, reference.short) : void 0;
     if (branchReference) {
       console.info("Reference identified as branch!");
       return branchReference;
@@ -8322,22 +8321,25 @@ function validateReference(octokit, raw, force = false) {
       return prReference;
     }
     console.info("Not identified as branch, attempting lookup as a sha...");
-    if (!(yield hasCommit(octokit, reference.value))) {
+    if (!(yield hasCommit(octokit, reference.short))) {
       console.warn("Unable to identify reference!");
-      return GitReference.Unknown(reference.value);
+      return GitReference.Unknown(reference.short);
     }
     console.info("Reference identified as a sha!");
-    return GitReference.Sha(reference.value);
+    return GitReference.Sha(reference.short);
   });
 }
 function resolveLatestReleaseReference(octokit, reference, fallbackToLatest2, defaultBranch) {
   return __async(this, null, function* () {
-    const latestReleaseReference = yield getLatestReleaseReference(octokit);
-    if (!latestReleaseReference) {
-      throw new Error(`Unable to resolve latest release. No published release exists on the repo.`);
-    }
+    var _a;
+    const noLatestReleaseError = new Error(
+      "Unable to resolve latest release. No published release exists on the repo. Did you mean to attempt to get latest from release?"
+    );
+    const handleNoLatestRelease = () => {
+      throw noLatestReleaseError;
+    };
     if (fallbackToLatest2) {
-      return latestReleaseReference;
+      return (_a = yield getLatestReleaseReference(octokit)) != null ? _a : handleNoLatestRelease();
     }
     if (reference.isEmptyOrUnknown) {
       throw new TypeError(`Base reference cannot be empty or unknown`);
@@ -8361,6 +8363,10 @@ function resolveLatestReleaseReference(octokit, reference, fallbackToLatest2, de
     }
     if (!defaultBranchReference.isSame(reference)) {
       return reference;
+    }
+    const latestReleaseReference = yield getLatestReleaseReference(octokit);
+    if (!latestReleaseReference) {
+      throw noLatestReleaseError;
     }
     core2.warning(
       `Default branch and base branch have the same head sha. Using latest release [${latestReleaseReference.short}]...`
@@ -8392,7 +8398,7 @@ function getFilesFromPullRequest(octokit, pullRequest) {
 }
 function getFilesFromCommits(octokit, reference) {
   return __async(this, null, function* () {
-    let baseReference = GitReference.parse(baseReferenceInput);
+    let baseReference = GitReference.parse(baseReferenceInput || defaultBranchInput);
     if (!fallbackToLatest && !fallbackToLatestIfDefault && !failOnUnknownReferenceType) {
       core3.debug(`Parsed base reference ${JSON.stringify(baseReference, void 0, 2)}`);
     }
@@ -8415,19 +8421,19 @@ function getFilesFromCommits(octokit, reference) {
     if (baseReference.isEmptyOrUnknown) {
       throw new Error(`Base reference is unknown [${baseReference}]`);
     }
-    const baseLog = baseReference.sha || baseReference.value;
+    const baseLog = baseReference.sha || baseReference.short;
     if (!baseLog) {
       console.warn(`Base log is empty, unable to find commits`);
       return [];
     }
-    const headLog = reference.sha || reference.value;
+    const headLog = reference.sha || reference.short;
     if (!headLog) {
       console.warn(`Head log is empty, unable to find commits`);
       return [];
     }
     const files = yield getFilesFromBasehead(octokit, headLog, baseLog);
     console.info(
-      `Found ${files.length} files in using base log [${baseLog}] and head log[${headLog}]`
+      `Found ${files.length} files in using base log [${baseLog}] and head log [${headLog}]`
     );
     core3.debug(JSON.stringify(files, void 0, 2));
     return reduceFiles(files);
@@ -8459,8 +8465,6 @@ function getAllFiles(octokit, referenceRaw) {
       return yield getFilesFromPullRequest(octokit, pullRequest);
     }
     console.info("No associated PR found!");
-    if (!baseReferenceInput)
-      return [];
     console.info("Attempting to identify files using base reference...");
     return yield getFilesFromCommits(octokit, reference);
   });
@@ -8472,12 +8476,12 @@ var github = __toESM(require_github());
 
 // src/Globs/Glob.ts
 var Glob = class {
-  constructor(glob, expression, type = "include" /* include */) {
-    if (!glob)
-      throw new TypeError("glob cannot be empty");
+  constructor(globPattern, expression, type = "include" /* include */) {
+    if (!globPattern)
+      throw new TypeError("glob pattern cannot be empty");
     if (!expression)
       throw new TypeError("expression cannot be empty");
-    this.value = glob.trim();
+    this.pattern = globPattern.trim();
     this.expression = expression;
     this.type = type;
   }
@@ -8485,12 +8489,12 @@ var Glob = class {
     return this.type === "include" /* include */;
   }
   toString() {
-    return `${this.value} [${this.type}]`;
+    return `${this.pattern} [${this.type}]`;
   }
   toJSON() {
     return {
       type: this.type,
-      value: this.value,
+      value: this.pattern,
       expression: this.expression
     };
   }
@@ -9602,18 +9606,27 @@ var GlobMatcher = class {
 _matchedFilenames = new WeakMap();
 _hasIdentified = new WeakMap();
 _hasMatches = new WeakMap();
-var _matchers, _hasIdentified2, _hasMatches2;
+var _matcherEntries, _hasIdentified2, _hasMatches2;
 var GlobMatches = class {
   constructor(matchers) {
-    __privateAdd(this, _matchers, void 0);
+    __privateAdd(this, _matcherEntries, void 0);
     __privateAdd(this, _hasIdentified2, false);
     __privateAdd(this, _hasMatches2, false);
     if (!(matchers == null ? void 0 : matchers.every(([name, glob]) => name && glob instanceof GlobMatcher)))
       throw new TypeError("matchers cannot be empty or have empty values");
-    __privateSet(this, _matchers, matchers);
+    __privateSet(this, _matcherEntries, matchers);
   }
   get count() {
-    return __privateGet(this, _matchers).length;
+    return __privateGet(this, _matcherEntries).length;
+  }
+  get totalMatches() {
+    return this.matches.length;
+  }
+  get matchers() {
+    return __privateGet(this, _matcherEntries).map(([, matcher]) => {
+      const { glob, hasMatches, firstMatchedFilename } = matcher;
+      return { glob, hasMatches, firstMatchedFilename };
+    });
   }
   firstMatch() {
     if (!__privateGet(this, _hasIdentified2))
@@ -9622,15 +9635,20 @@ var GlobMatches = class {
     return glob;
   }
   get includes() {
-    return __privateGet(this, _matchers).filter(([, matcher]) => matcher.isInclude).map(([, matcher]) => matcher);
+    return __privateGet(this, _matcherEntries).filter(([, matcher]) => matcher.isInclude).map(([, matcher]) => matcher);
   }
   get excludes() {
-    return __privateGet(this, _matchers).filter(([, matcher]) => !matcher.isInclude).map(([, matcher]) => matcher);
+    return __privateGet(this, _matcherEntries).filter(([, matcher]) => !matcher.isInclude).map(([, matcher]) => matcher);
   }
   get matches() {
     if (!__privateGet(this, _hasIdentified2))
       throw new TypeError("Must first identify matches");
     return this.includes.filter((matcher) => matcher.hasMatches);
+  }
+  get matchedFilenames() {
+    if (!__privateGet(this, _hasIdentified2))
+      throw new TypeError("Must first identify matches");
+    return this.includes.filter((matcher) => matcher.hasMatches).flatMap((matcher) => matcher.matchedFilenames);
   }
   get hasMatches() {
     if (!__privateGet(this, _hasIdentified2))
@@ -9649,20 +9667,20 @@ var GlobMatches = class {
     return __privateGet(this, _hasMatches2);
   }
   [Symbol.iterator]() {
-    return __privateGet(this, _matchers)[Symbol.iterator]();
+    return __privateGet(this, _matcherEntries)[Symbol.iterator]();
   }
   toJSON() {
     return {
       hasMatches: __privateGet(this, _hasMatches2),
       hasIdentified: __privateGet(this, _hasIdentified2),
-      matchers: Object.fromEntries(__privateGet(this, _matchers))
+      matchers: Object.fromEntries(__privateGet(this, _matcherEntries))
     };
   }
   toString() {
-    return __privateGet(this, _matchers).map(([, matcher]) => matcher.toString()).join(", ");
+    return __privateGet(this, _matcherEntries).map(([, matcher]) => matcher.toString()).join(", ");
   }
 };
-_matchers = new WeakMap();
+_matcherEntries = new WeakMap();
 _hasIdentified2 = new WeakMap();
 _hasMatches2 = new WeakMap();
 
@@ -9694,27 +9712,30 @@ var _GlobBuilder = class {
       throw new TypeError(`name [${name}] already exists`);
     return __privateGet(this, _globs).set(name, glob);
   }
-  includeByExpression(name, glob, expression) {
-    return this.add(name, new Glob(glob, expression, "include" /* include */));
+  includeByExpression(name, globPattern, expression) {
+    return this.add(name, new Glob(globPattern, expression, "include" /* include */));
   }
-  includeByGlobExpression(name, globExpression) {
-    return this.add(name, _GlobBuilder.for(globExpression, this.globExpressionOptions));
+  includeByGlobPattern(name, globPattern) {
+    return this.add(name, _GlobBuilder.for(globPattern, this.globExpressionOptions));
   }
   includes(entries) {
-    const resolvedEntries = entries.map(([name, glob]) => [
+    const resolvedEntries = entries.map(([name, globPattern]) => [
       name,
-      _GlobBuilder.for(glob, this.globExpressionOptions)
+      _GlobBuilder.for(globPattern, this.globExpressionOptions)
     ]);
     __privateSet(this, _globs, new Map([...__privateGet(this, _globs), ...resolvedEntries]));
   }
-  excludeByExpression(name, glob, expression) {
-    return this.add(name, new Glob(glob, expression, "exclude" /* exclude */));
+  excludeByExpression(name, globPattern, expression) {
+    return this.add(name, new Glob(globPattern, expression, "exclude" /* exclude */));
   }
-  excludeByGlobExpression(name, glob) {
-    return this.add(name, _GlobBuilder.for(glob, this.globExpressionOptions, "exclude" /* exclude */));
+  excludeByGlobPattern(name, globPattern) {
+    return this.add(
+      name,
+      _GlobBuilder.for(globPattern, this.globExpressionOptions, "exclude" /* exclude */)
+    );
   }
-  static for(glob, options, type = "include" /* include */) {
-    return new Glob(glob, mjs_default.makeRe(glob, options), type);
+  static for(globPattern, options, type = "include" /* include */) {
+    return new Glob(globPattern, mjs_default.makeRe(globPattern, options), type);
   }
   build() {
     if (__privateGet(this, _globs).size < 1) {
@@ -9753,19 +9774,19 @@ function buildGlobsFromInputs({
   const typedPatternEntries = Object.entries(
     typedPatternsInput2 ? JSON.parse(removeAllLineEndings(typedPatternsInput2)) : {}
   ).filter(
-    ([, globExpression]) => globExpression.trim() && globExpression.toLowerCase() !== OUTPUT_RESULT_NAME
+    ([, globPattern]) => globPattern.trim() && globPattern.toLowerCase() !== OUTPUT_RESULT_NAME
   );
   const builder = new GlobBuilder({ globExpressionOptions });
   builder.includes(typedPatternEntries);
   const untypedPatterns = (_a = patternInput2.filter((patternValue) => patternValue == null ? void 0 : patternValue.trim())) != null ? _a : [];
   if (untypedPatterns.length)
-    builder.includeByGlobExpression(
+    builder.includeByGlobPattern(
       "__untyped-expression" /* untyped */,
       untypedPatterns.length > 1 ? `{${untypedPatterns.join(",")}}` : untypedPatterns[0]
     );
   const excludePatterns = (_b = excludePatternInput2.filter((patternValue) => patternValue == null ? void 0 : patternValue.trim())) != null ? _b : [];
   if (excludePatterns.length)
-    builder.excludeByGlobExpression(
+    builder.excludeByGlobPattern(
       `negate-${"__untyped-expression" /* untyped */}`,
       excludePatterns.length > 1 ? `{${excludePatterns.join(",")}}` : excludePatterns[0]
     );
@@ -9789,24 +9810,24 @@ function identifyChanges(filenames, matchers) {
     matchers.identify(filenames);
     for (const matcher of matchers) {
       const [name, { glob, isInclude, hasMatches, matchedFilenames }] = matcher;
+      core4.debug(`Glob [${name}]: ${JSON.stringify(matcher)}`);
       const sanitizedName = name.replace("__", "");
       if (hasMatches) {
         core4.info(
-          `Changes identified for [${sanitizedName}:${glob.type}] with glob [${glob.value}] for filename(s):
+          `Changes identified for [${sanitizedName}:${glob.type}] with glob [${glob.pattern}] for filename(s):
 ${matchedFilenames.join("\n")}`
         );
       } else {
         core4.info(
-          `No changes identified for [${sanitizedName}:${glob.type}] with glob [${glob.value}]`
+          `No changes identified for [${sanitizedName}:${glob.type}] with glob [${glob.pattern}]`
         );
       }
-      core4.debug(`Glob [${name}]: ${JSON.stringify(matcher)}`);
       if (!isInclude || excludeNamesAsOutput.includes(name))
         continue;
       core4.setOutput(name, hasMatches);
     }
     core4.debug(
-      `Glob expressions matched ${matchers.matches.map((pattern) => pattern.glob.value).join(", ")}`
+      `Glob expressions matched ${matchers.matches.map((pattern) => pattern.glob.pattern).join(", ")}`
     );
     if (!matchers.hasMatches) {
       core4.warning(`No changes identified`);
@@ -9815,19 +9836,16 @@ ${matchedFilenames.join("\n")}`
     if (matchers.matches.length == 1) {
       const matcher = matchers.firstMatch();
       core4.notice(
-        `Changes identified using [${matcher.glob.value}] with matching filename [${matcher.firstMatchedFilename}]`
+        `Changes identified using [${matcher.glob.pattern}] with matching filename [${matcher.firstMatchedFilename}]`
       );
       return true;
     }
     yield core4.summary.addHeading(
       github.context.action.toLowerCase() === "__self" ? "Identified Changes" : github.context.action
-    ).addRaw(
-      `Total of ${matchers.matches.length} out of ${matchers.count} matched expressions identified.`,
-      true
-    ).addSeparator().addDetails(
-      `Matched expression details`,
-      matchers.matches.map(
-        ({ glob, hasMatches, firstMatchedFilename }) => `${hasMatches ? "\u2714\uFE0F" : "\u274C"}<strong>${glob.value}</strong> \u{1F7F0}\uFE0F ${hasMatches ? firstMatchedFilename : "no match"}`
+    ).addRaw(`${matchers.totalMatches} out of ${matchers.count} expressions matched.`, true).addDetails(
+      `Result details`,
+      matchers.matchers.map(
+        ({ glob, hasMatches, firstMatchedFilename }) => `${hasMatches ? "\u2714\uFE0F" : "\u274C"} <strong>${glob.pattern}</strong> \u{1F7F0}\uFE0F ${hasMatches ? firstMatchedFilename : "no match"}`
       ).join("<br />")
     ).write();
     return true;

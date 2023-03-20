@@ -1,4 +1,4 @@
-import { GlobExpression } from '../globals';
+import { GlobPattern } from '../globals';
 
 export enum GlobType {
   include = 'include',
@@ -6,15 +6,15 @@ export enum GlobType {
 }
 
 export default class Glob {
-  readonly value: GlobExpression;
+  readonly pattern: GlobPattern;
   readonly expression: RegExp;
   readonly type: GlobType;
 
-  constructor(glob: GlobExpression, expression: RegExp, type: GlobType = GlobType.include) {
-    if (!glob) throw new TypeError('glob cannot be empty');
+  constructor(globPattern: GlobPattern, expression: RegExp, type: GlobType = GlobType.include) {
+    if (!globPattern) throw new TypeError('glob pattern cannot be empty');
     if (!expression) throw new TypeError('expression cannot be empty');
 
-    this.value = glob.trim();
+    this.pattern = globPattern.trim();
     this.expression = expression;
     this.type = type;
   }
@@ -24,13 +24,13 @@ export default class Glob {
   }
 
   toString() {
-    return `${this.value} [${this.type}]`;
+    return `${this.pattern} [${this.type}]`;
   }
 
   toJSON() {
     return {
       type: this.type,
-      value: this.value,
+      value: this.pattern,
       expression: this.expression
     };
   }
