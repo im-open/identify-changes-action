@@ -1,15 +1,18 @@
 import * as core from '@actions/core';
-import * as github from '@actions/github';
-import { DEFAULT_RESULT_PROP_NAME } from './globals';
+import { context, getOctokit } from '@actions/github';
+import { OUTPUT_RESULT_NAME } from './globals';
+import { getAllFiles } from './files';
 import identifyChanges, { buildGlobsFromInputs } from './identify';
 
 const token = core.getInput('github-token', { required: true });
 core.setSecret(token);
 
+// Global inputs
+// ------------
+// Reference specific inputs initialized in files.ts
+
 const referenceInput = core.getInput('reference');
-const baseReferenceInput = core.getInput('base-reference');
-const ownerInput = core.getInput('owner');
-const repoInput = core.getInput('repo');
+const fallBackToWorkflowContext = core.getBooleanInput('fallback-to-workflow-context');
 
 const patternInput = core.getMultilineInput('pattern');
 const typedPatternsInput = core.getInput('patterns');
@@ -20,60 +23,47 @@ const excludeExpressionInput = core.getInput('exclude-expression');
 
 const optionsInput = core.getInput('options');
 
+// ------------
+
 async function run() {
   if (!expressionInput && !patternInput.length && !typedPatternsInput.length)
     throw new TypeError('A pattern or expression is required');
 
-  let foundChanges = false;
+  core.setOutput(OUTPUT_RESULT_NAME, false);
 
-  try {
-    const octokit = github.getOctokit(token);
+  const octokit = getOctokit(token);
 
-    const { owner: ownerContext, repo: repoContext } = github.context.repo;
-    const owner = ownerInput || ownerContext;
-    const repo = repoInput || repoContext;
+  const patterns = buildGlobsFromInputs({
+    optionsInput,
+    patternInput,
+    excludePatternInput,
+    typedPatternsInput,
+    expressionInput,
+    excludeExpressionInput
+  });
 
-    const baseReference = baseReferenceInput
-      ? baseReferenceInput
-      : (await octokit.rest.repos.getLatestRelease({ owner, repo })).data.tag_name;
-    const reference = referenceInput || github.context.ref;
+  // console.info('Processed Inputs', {
+  //   reference,
+  //   baseReference,
+  //   includes: patterns.includes,
+  //   excludes: patterns.excludes
+  // });
 
-    const patterns = buildGlobsFromInputs({
-      optionsInput,
-      patternInput,
-      excludePatternInput,
-      typedPatternsInput,
-      expressionInput,
-      excludeExpressionInput
-    });
+  const reference = referenceInput || (fallBackToWorkflowContext ? context.ref : undefined);
+  const filenames = await getAllFiles(octokit, reference);
 
-    console.info('Processed Inputs', {
-      reference,
-      baseReference,
-      includes: patterns.includes,
-      excludes: patterns.excludes
-    });
-
-    const { files } = (
-      await octokit.rest.repos.compareCommitsWithBasehead({
-        owner: owner,
-        repo: repo,
-        basehead: `${baseReference}...${reference}`
-      })
-    ).data;
-
-    const filenames =
-      files?.filter(file => file.status != 'unchanged').map(({ filename }) => filename) ?? [];
-
-    console.debug('Filenames that have changed', filenames);
-
-    foundChanges = await identifyChanges(filenames, patterns);
-  } finally {
-    core.setOutput(DEFAULT_RESULT_PROP_NAME, foundChanges);
+  if (!filenames.length) {
+    core.info('No files changed!');
+    return;
   }
+  console.info('Filenames changed', JSON.stringify(filenames, undefined, 2));
+
+  const foundChanges = await identifyChanges(filenames, patterns);
+  core.setOutput(OUTPUT_RESULT_NAME, foundChanges);
 }
 
 run().catch((error: Error) => {
+  core.setOutput(OUTPUT_RESULT_NAME, false);
   core.setFailed(error.message);
   throw error;
 });

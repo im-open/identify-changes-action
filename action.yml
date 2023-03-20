@@ -28,7 +28,7 @@ inputs:
     required: false
 
   options:
-    description: customize options when comparing using blob patterns; see https://github.com/isaacs/minimatch#options
+    description: customize options when comparing using glob expressions. see https://github.com/isaacs/minimatch#options
     required: false
     default: |
       {
@@ -40,20 +40,37 @@ inputs:
       }
 
   reference:
-    description: Reference to evaluate for changes or fallback to the current context's reference
+    description: Release, tag, branch or sha to search. Defaults to the current workflow's context.
     required: false
 
   base-reference:
-    description: Base reference to compare against or fallback to latest release
+    description: A release, tag or branch. If unable to identify a merged or open PR, the base branch is required to lookup file changes
     required: false
 
-  owner:
-    description: Owner of the repo to compare against or fallback to the current context owner
+  default-branch:
+    description: Default branch to fallback
     required: false
+    default: main
 
-  repo:
-    description: Repository to compare against or fallback to the current context repo
+  fallback-to-workflow-context:
+    description: If reference is empty and not a PR, fallback to workflow's context
     required: false
+    default: 'true'
+
+  fallback-base-reference:
+    description: If unable to identify a merged PR from reference or workflow context, fallback to latest-published release
+    required: false
+    default: 'false'
+
+  fallback-base-reference-if-default:
+    description: If base reference and default branch have the same head sha, fallback to latest-published when unable to identify a merged PR from the reference or workflow context
+    required: false
+    default: 'true'
+
+  fail-on-unknown-reference:
+    description: Fail if head or base reference is unknown
+    required: false
+    default: 'true'
 
 runs:
   using: 'node16'

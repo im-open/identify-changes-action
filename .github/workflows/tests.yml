@@ -45,12 +45,16 @@ jobs:
       - name: Checkout Action
         uses: actions/checkout@v3
 
-      - name: Should add Summary with no action ID - Act
+      # Should add Summary with no action name
+      # -----------
+
+      - name: Should add Summary with no action name - Act
         uses: ./ # Uses an action in the root directory
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           base-reference: v1.0.0
           reference: v1.0.0-test
+          fallback-to-workflow-context: false
           patterns: |
             {
               "tests": "**/**tests.yml",
@@ -58,26 +62,34 @@ jobs:
               "readme": "**/**readme.md"
             }
 
+      # Should not find changes from patterns
+      # -----------
+
       - name: Should not find changes from patterns - Act
         id: not-find-changes-from-patterns
-        uses: ./ # Uses an action in the root directory
+        uses: ./
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           base-reference: v1.0.0
           reference: v1.0.0-test
+          fallback-to-workflow-context: false
           pattern: ./src/**.cs
 
       - name: Should not find changes from patterns - Assert
         if: steps.not-find-changes-from-patterns.outputs.result != 'false'
         run: exit 1
 
+      # Should not find changes from patterns due to excludes
+      # -----------
+
       - name: Should not find changes from patterns due to excludes - Act
         id: not-find-changes-from-patterns-by-excludes
-        uses: ./ # Uses an action in the root directory
+        uses: ./
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           base-reference: v1.0.0
           reference: v1.0.0-test
+          fallback-to-workflow-context: false
           pattern: |
             **/**tests.yml
           exclude-pattern: |
@@ -87,13 +99,17 @@ jobs:
         if: steps.not-find-changes-from-patterns-by-excludes.outputs.result != 'false'
         run: exit 1
 
+      # Should find changes from pattern
+      # -----------
+
       - name: Should find changes from pattern
         id: find-changes-from-pattern
-        uses: ./ # Uses an action in the root directory
+        uses: ./
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           base-reference: v1.0.0
           reference: v1.0.0-test
+          fallback-to-workflow-context: false
           pattern: |
             **/**tests.yml
             **/**/*.js*
@@ -102,18 +118,21 @@ jobs:
         if: steps.find-changes-from-pattern.outputs.result != 'true'
         run: exit 1
 
+      # Should find changes from typed patterns
+      # -----------
+
       - name: Should find changes from typed patterns - Act
         id: find-changes-from-typed-patterns
-        uses: ./ # Uses an action in the root directory
+        uses: ./
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           base-reference: v1.0.0
           reference: v1.0.0-test
+          fallback-to-workflow-context: false
           patterns: |
             {
-              "tests": "**/**tests.yml",
-              "build": "**/**.js",
-              "readme": "**/**readme.md"
+              "build": "**/**.js,**/**tests.yml,**/**readme.md,**/**.json",
+              "foo": "**/**foo.md"
             }
 
       - run: echo "Outputs [${{ toJSON(steps.find-changes-from-typed-patterns.outputs) }}]"
@@ -122,8 +141,103 @@ jobs:
         if: >-
           ${{
             steps.find-changes-from-typed-patterns.outputs.result != 'true' ||
-            steps.find-changes-from-typed-patterns.outputs.tests != 'true' ||
             steps.find-changes-from-typed-patterns.outputs.build != 'true' ||
-            steps.find-changes-from-typed-patterns.outputs.readme != 'false'
+            steps.find-changes-from-typed-patterns.outputs.foo != 'false'
           }}
+        run: exit 1
+
+      # Should find changes from typed patterns
+      # -----------
+
+      - name: Should find changes from typed patterns - Act
+        id: find-changes-from-typed-patterns
+        uses: ./
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          #          base-reference: v1.0.0
+          reference: v1.0.0-test
+          fallback-to-workflow-context: false
+          patterns: |
+            {
+              "build": "**/**.js,**/**tests.yml,**/**readme.md,**/**.json",
+              "foo": "**/**foo.md"
+            }
+
+      - run: echo "Outputs [${{ toJSON(steps.find-changes-from-typed-patterns.outputs) }}]"
+
+      - name: Should find changes from typed patterns - Assert
+        if: >-
+          ${{
+            steps.find-changes-from-typed-patterns.outputs.result != 'true' ||
+            steps.find-changes-from-typed-patterns.outputs.build != 'true' ||
+            steps.find-changes-from-typed-patterns.outputs.foo != 'false'
+          }}
+        run: exit 1
+
+      # Should find changes from pattern in branch
+      # -----------
+
+      - name: Should find changes from pattern in branch - Act
+        id: find-changes-by-branch
+        uses: ./
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          reference: ${{ github.ref_name }}
+          fallback-to-workflow-context: false
+          pattern: |
+            **/**.*
+
+      - name: Should find changes from pattern in branch - Assert
+        if: steps.find-changes-by-branch.outputs.result != 'true'
+        run: exit 1
+
+      # Should find changes from pattern in ref
+      # -----------
+
+      - name: Should find changes from pattern in ref - Act
+        id: find-changes-by-ref
+        uses: ./
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          reference: ${{ github.ref_name }}
+          fallback-to-workflow-context: false
+          pattern: |
+            **/**.*
+
+      - name: Should find changes from pattern in ref - Assert
+        if: steps.find-changes-by-ref.outputs.result != 'true'
+        run: exit 1
+
+      # Should find changes from pattern in sha
+      # -----------
+
+      - name: Should find changes from pattern in sha - Act
+        id: find-changes-by-sha
+        uses: ./
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          reference: ${{ github.ref_name }}
+          fallback-to-workflow-context: false
+          pattern: |
+            **/**.*
+
+      - name: Should find changes from pattern in sha - Assert
+        if: steps.find-changes-by-sha.outputs.result != 'true'
+        run: exit 1
+
+      # Should find changes from pattern in latest release when main is compared against itself
+      # -----------
+
+      - name: Should find changes from pattern in latest release when main is compared against itself  - Act
+        id: find-changes-by-latest
+        uses: ./
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          reference: main
+          fallback-to-workflow-context: false
+          pattern: |
+            **/**.*
+
+      - name: Should find changes from pattern in latest release when main is compared against itself  - Assert
+        if: steps.find-changes-by-latest.outputs.result != 'true'
         run: exit 1

@@ -78,6 +78,10 @@ export default class GlobMatches implements Iterable<GlobMatcherEntry> {
     this.#matchers = matchers;
   }
 
+  get count() {
+    return this.#matchers.length;
+  }
+
   firstMatch(): GlobMatcher {
     if (!this.#hasIdentified) throw new TypeError('Must first identify matches');
     const [glob] = this.matches;

@@ -87,6 +87,15 @@ var __async = (__this, __arguments, generator) => {
     step((generator = generator.apply(__this, __arguments)).next());
   });
 };
+var __forAwait = (obj, it, method) => {
+  it = obj[Symbol.asyncIterator];
+  method = (key, fn) => (fn = obj[key]) && (it[key] = (arg) => new Promise((resolve, reject, done) => {
+    arg = fn.call(obj, arg);
+    done = arg.done;
+    return Promise.resolve(arg.value).then((value) => resolve({ value, done }), reject);
+  }));
+  return it ? it.call(obj) : (obj = obj[Symbol.iterator](), it = {}, method("next"), method("return"), it);
+};
 
 // node_modules/@actions/core/lib/utils.js
 var require_utils = __commonJS({
@@ -765,7 +774,7 @@ var require_tunnel = __commonJS({
         connectOptions.headers = connectOptions.headers || {};
         connectOptions.headers["Proxy-Authorization"] = "Basic " + new Buffer(connectOptions.proxyAuth).toString("base64");
       }
-      debug2("making CONNECT request");
+      debug5("making CONNECT request");
       var connectReq = self.request(connectOptions);
       connectReq.useChunkedEncodingByDefault = false;
       connectReq.once("response", onResponse);
@@ -785,7 +794,7 @@ var require_tunnel = __commonJS({
         connectReq.removeAllListeners();
         socket.removeAllListeners();
         if (res.statusCode !== 200) {
-          debug2(
+          debug5(
             "tunneling socket could not be established, statusCode=%d",
             res.statusCode
           );
@@ -797,7 +806,7 @@ var require_tunnel = __commonJS({
           return;
         }
         if (head.length > 0) {
-          debug2("got illegal response body from proxy");
+          debug5("got illegal response body from proxy");
           socket.destroy();
           var error = new Error("got illegal response body from proxy");
           error.code = "ECONNRESET";
@@ -805,13 +814,13 @@ var require_tunnel = __commonJS({
           self.removeSocket(placeholder);
           return;
         }
-        debug2("tunneling connection has established");
+        debug5("tunneling connection has established");
         self.sockets[self.sockets.indexOf(placeholder)] = socket;
         return cb(socket);
       }
       function onError(cause) {
         connectReq.removeAllListeners();
-        debug2(
+        debug5(
           "tunneling socket could not be established, cause=%s\n",
           cause.message,
           cause.stack
@@ -873,9 +882,9 @@ var require_tunnel = __commonJS({
       }
       return target;
     }
-    var debug2;
+    var debug5;
     if (process.env.NODE_DEBUG && /\btunnel\b/.test(process.env.NODE_DEBUG)) {
-      debug2 = function() {
+      debug5 = function() {
         var args = Array.prototype.slice.call(arguments);
         if (typeof args[0] === "string") {
           args[0] = "TUNNEL: " + args[0];
@@ -885,10 +894,10 @@ var require_tunnel = __commonJS({
         console.error.apply(console, args);
       };
     } else {
-      debug2 = function() {
+      debug5 = function() {
       };
     }
-    exports.debug = debug2;
+    exports.debug = debug5;
   }
 });
 
@@ -1183,12 +1192,12 @@ var require_lib = __commonJS({
             throw new Error("Client has already been disposed.");
           }
           const parsedUrl = new URL(requestUrl);
-          let info2 = this._prepareRequest(verb, parsedUrl, headers);
+          let info3 = this._prepareRequest(verb, parsedUrl, headers);
           const maxTries = this._allowRetries && RetryableHttpVerbs.includes(verb) ? this._maxRetries + 1 : 1;
           let numTries = 0;
           let response;
           do {
-            response = yield this.requestRaw(info2, data);
+            response = yield this.requestRaw(info3, data);
             if (response && response.message && response.message.statusCode === HttpCodes.Unauthorized) {
               let authenticationHandler;
               for (const handler of this.handlers) {
@@ -1198,7 +1207,7 @@ var require_lib = __commonJS({
                 }
               }
               if (authenticationHandler) {
-                return authenticationHandler.handleAuthentication(this, info2, data);
+                return authenticationHandler.handleAuthentication(this, info3, data);
               } else {
                 return response;
               }
@@ -1221,8 +1230,8 @@ var require_lib = __commonJS({
                   }
                 }
               }
-              info2 = this._prepareRequest(verb, parsedRedirectUrl, headers);
-              response = yield this.requestRaw(info2, data);
+              info3 = this._prepareRequest(verb, parsedRedirectUrl, headers);
+              response = yield this.requestRaw(info3, data);
               redirectsRemaining--;
             }
             if (!response.message.statusCode || !HttpResponseRetryCodes.includes(response.message.statusCode)) {
@@ -1251,7 +1260,7 @@ var require_lib = __commonJS({
        * @param info
        * @param data
        */
-      requestRaw(info2, data) {
+      requestRaw(info3, data) {
         return __awaiter(this, void 0, void 0, function* () {
           return new Promise((resolve, reject) => {
             function callbackForResult(err, res) {
@@ -1263,7 +1272,7 @@ var require_lib = __commonJS({
                 resolve(res);
               }
             }
-            this.requestRawWithCallback(info2, data, callbackForResult);
+            this.requestRawWithCallback(info3, data, callbackForResult);
           });
         });
       }
@@ -1273,12 +1282,12 @@ var require_lib = __commonJS({
        * @param data
        * @param onResult
        */
-      requestRawWithCallback(info2, data, onResult) {
+      requestRawWithCallback(info3, data, onResult) {
         if (typeof data === "string") {
-          if (!info2.options.headers) {
-            info2.options.headers = {};
+          if (!info3.options.headers) {
+            info3.options.headers = {};
           }
-          info2.options.headers["Content-Length"] = Buffer.byteLength(data, "utf8");
+          info3.options.headers["Content-Length"] = Buffer.byteLength(data, "utf8");
         }
         let callbackCalled = false;
         function handleResult(err, res) {
@@ -1287,7 +1296,7 @@ var require_lib = __commonJS({
             onResult(err, res);
           }
         }
-        const req = info2.httpModule.request(info2.options, (msg) => {
+        const req = info3.httpModule.request(info3.options, (msg) => {
           const res = new HttpClientResponse(msg);
           handleResult(void 0, res);
         });
@@ -1299,7 +1308,7 @@ var require_lib = __commonJS({
           if (socket) {
             socket.end();
           }
-          handleResult(new Error(`Request timeout: ${info2.options.path}`));
+          handleResult(new Error(`Request timeout: ${info3.options.path}`));
         });
         req.on("error", function(err) {
           handleResult(err);
@@ -1326,27 +1335,27 @@ var require_lib = __commonJS({
         return this._getAgent(parsedUrl);
       }
       _prepareRequest(method, requestUrl, headers) {
-        const info2 = {};
-        info2.parsedUrl = requestUrl;
-        const usingSsl = info2.parsedUrl.protocol === "https:";
-        info2.httpModule = usingSsl ? https : http;
+        const info3 = {};
+        info3.parsedUrl = requestUrl;
+        const usingSsl = info3.parsedUrl.protocol === "https:";
+        info3.httpModule = usingSsl ? https : http;
         const defaultPort = usingSsl ? 443 : 80;
-        info2.options = {};
-        info2.options.host = info2.parsedUrl.hostname;
-        info2.options.port = info2.parsedUrl.port ? parseInt(info2.parsedUrl.port) : defaultPort;
-        info2.options.path = (info2.parsedUrl.pathname || "") + (info2.parsedUrl.search || "");
-        info2.options.method = method;
-        info2.options.headers = this._mergeHeaders(headers);
+        info3.options = {};
+        info3.options.host = info3.parsedUrl.hostname;
+        info3.options.port = info3.parsedUrl.port ? parseInt(info3.parsedUrl.port) : defaultPort;
+        info3.options.path = (info3.parsedUrl.pathname || "") + (info3.parsedUrl.search || "");
+        info3.options.method = method;
+        info3.options.headers = this._mergeHeaders(headers);
         if (this.userAgent != null) {
-          info2.options.headers["user-agent"] = this.userAgent;
+          info3.options.headers["user-agent"] = this.userAgent;
         }
-        info2.options.agent = this._getAgent(info2.parsedUrl);
+        info3.options.agent = this._getAgent(info3.parsedUrl);
         if (this.handlers) {
           for (const handler of this.handlers) {
-            handler.prepareRequest(info2.options);
+            handler.prepareRequest(info3.options);
           }
         }
-        return info2;
+        return info3;
       }
       _mergeHeaders(headers) {
         if (this.requestOptions && this.requestOptions.headers) {
@@ -2121,7 +2130,7 @@ var require_core = __commonJS({
       process.env["PATH"] = `${inputPath}${path2.delimiter}${process.env["PATH"]}`;
     }
     exports.addPath = addPath;
-    function getInput2(name, options) {
+    function getInput3(name, options) {
       const val = process.env[`INPUT_${name.replace(/ /g, "_").toUpperCase()}`] || "";
       if (options && options.required && !val) {
         throw new Error(`Input required and not supplied: ${name}`);
@@ -2131,19 +2140,19 @@ var require_core = __commonJS({
       }
       return val.trim();
     }
-    exports.getInput = getInput2;
+    exports.getInput = getInput3;
     function getMultilineInput2(name, options) {
-      const inputs = getInput2(name, options).split("\n").filter((x) => x !== "");
+      const inputs = getInput3(name, options).split("\n").filter((x) => x !== "");
       if (options && options.trimWhitespace === false) {
         return inputs;
       }
       return inputs.map((input) => input.trim());
     }
     exports.getMultilineInput = getMultilineInput2;
-    function getBooleanInput(name, options) {
+    function getBooleanInput3(name, options) {
       const trueValue = ["true", "True", "TRUE"];
       const falseValue = ["false", "False", "FALSE"];
-      const val = getInput2(name, options);
+      const val = getInput3(name, options);
       if (trueValue.includes(val))
         return true;
       if (falseValue.includes(val))
@@ -2151,7 +2160,7 @@ var require_core = __commonJS({
       throw new TypeError(`Input does not meet YAML 1.2 "Core Schema" specification: ${name}
 Support boolean input list: \`true | True | TRUE | false | False | FALSE\``);
     }
-    exports.getBooleanInput = getBooleanInput;
+    exports.getBooleanInput = getBooleanInput3;
     function setOutput3(name, value) {
       const filePath = process.env["GITHUB_OUTPUT"] || "";
       if (filePath) {
@@ -2174,26 +2183,26 @@ Support boolean input list: \`true | True | TRUE | false | False | FALSE\``);
       return process.env["RUNNER_DEBUG"] === "1";
     }
     exports.isDebug = isDebug;
-    function debug2(message) {
+    function debug5(message) {
       command_1.issueCommand("debug", {}, message);
     }
-    exports.debug = debug2;
+    exports.debug = debug5;
     function error(message, properties = {}) {
       command_1.issueCommand("error", utils_1.toCommandProperties(properties), message instanceof Error ? message.toString() : message);
     }
     exports.error = error;
-    function warning2(message, properties = {}) {
+    function warning4(message, properties = {}) {
       command_1.issueCommand("warning", utils_1.toCommandProperties(properties), message instanceof Error ? message.toString() : message);
     }
-    exports.warning = warning2;
+    exports.warning = warning4;
     function notice2(message, properties = {}) {
       command_1.issueCommand("notice", utils_1.toCommandProperties(properties), message instanceof Error ? message.toString() : message);
     }
     exports.notice = notice2;
-    function info2(message) {
+    function info3(message) {
       process.stdout.write(message + os.EOL);
     }
-    exports.info = info2;
+    exports.info = info3;
     function startGroup(name) {
       command_1.issue("group", name);
     }
@@ -2672,8 +2681,8 @@ var require_dist_node2 = __commonJS({
     function isKeyOperator(operator) {
       return operator === ";" || operator === "&" || operator === "?";
     }
-    function getValues(context4, operator, key, modifier) {
-      var value = context4[key], result = [];
+    function getValues(context6, operator, key, modifier) {
+      var value = context6[key], result = [];
       if (isDefined(value) && value !== "") {
         if (typeof value === "string" || typeof value === "number" || typeof value === "boolean") {
           value = value.toString();
@@ -2733,7 +2742,7 @@ var require_dist_node2 = __commonJS({
         expand: expand2.bind(null, template)
       };
     }
-    function expand2(template, context4) {
+    function expand2(template, context6) {
       var operators = ["+", "#", ".", "/", ";", "?", "&"];
       return template.replace(/\{([^\{\}]+)\}|([^\{\}]+)/g, function(_, expression, literal) {
         if (expression) {
@@ -2745,7 +2754,7 @@ var require_dist_node2 = __commonJS({
           }
           expression.split(/,/g).forEach(function(variable) {
             var tmp = /([^:\*]*)(?::(\d+)|(\*))?/.exec(variable);
-            values.push(getValues(context4, operator, tmp[1], tmp[2] || tmp[3]));
+            values.push(getValues(context6, operator, tmp[1], tmp[2] || tmp[3]));
           });
           if (operator && operator !== "+") {
             var separator = ",";
@@ -6304,7 +6313,7 @@ var require_dist_node8 = __commonJS({
     }
     var VERSION = "3.6.0";
     var _excluded = ["authStrategy"];
-    var Octokit = class {
+    var Octokit3 = class {
       constructor(options = {}) {
         const hook = new beforeAfterHook.Collection();
         const requestDefaults = {
@@ -6402,9 +6411,9 @@ var require_dist_node8 = __commonJS({
         return NewOctokit;
       }
     };
-    Octokit.VERSION = VERSION;
-    Octokit.plugins = [];
-    exports.Octokit = Octokit;
+    Octokit3.VERSION = VERSION;
+    Octokit3.plugins = [];
+    exports.Octokit = Octokit3;
   }
 });
 
@@ -7882,16 +7891,583 @@ var require_brace_expansion = __commonJS({
 });
 
 // src/index.ts
-var core2 = __toESM(require_core());
-var github2 = __toESM(require_github());
+var core5 = __toESM(require_core());
+var import_github4 = __toESM(require_github());
 
 // src/globals.ts
 var import_github = __toESM(require_github());
-var DEFAULT_RESULT_PROP_NAME = "result";
+var REFS_HEADS = `refs/heads/`;
+var REFS_TAGS = `refs/tags/`;
+var REFS_PULL = `refs/pull/`;
+var REFS_PREFIXES_EXPRESSION = /^refs\/(heads|tags|pull)\//gi;
+var OUTPUT_RESULT_NAME = "result";
 var isPullRequest = import_github.context.eventName === "pull_request" || import_github.context.eventName === "pull_request_target";
 
-// src/identify.ts
+// src/files.ts
+var core3 = __toESM(require_core());
+var import_github3 = __toESM(require_github());
+
+// src/References/reference-utils.ts
+var core2 = __toESM(require_core());
+
+// src/github-api.ts
 var core = __toESM(require_core());
+var import_github2 = __toESM(require_github());
+
+// src/References/Reference.ts
+var referenceTypeMapper = {
+  ["branch" /* branch */]: REFS_HEADS,
+  ["tag" /* tag */]: REFS_TAGS,
+  ["pr" /* pr */]: REFS_PULL
+};
+var referenceTypeMapperEntries = Object.entries(referenceTypeMapper);
+function toUndefinedIfEmptyString(value) {
+  return (value == null ? void 0 : value.trim()) ? value == null ? void 0 : value.trim() : void 0;
+}
+function parsePullNumberFromShortReference(reference) {
+  var _a, _b;
+  const pullNumber = (_b = (_a = reference == null ? void 0 : reference.match(new RegExp("^(?<number>\\d+)\\/merge", "i"))) == null ? void 0 : _a.groups) == null ? void 0 : _b.number;
+  return pullNumber ? parseInt(pullNumber) : void 0;
+}
+var _sha;
+var _GitReference = class {
+  constructor(type, value) {
+    __privateAdd(this, _sha, void 0);
+    if (!type)
+      throw new TypeError("Type is missing");
+    const sanitized = (value == null ? void 0 : value.trim()) || "";
+    const short = _GitReference.parseShort(sanitized);
+    const typeFromValue = _GitReference.parseType(sanitized);
+    if (typeFromValue !== "unknown" /* unknown */ && type === "unknown" /* unknown */) {
+      throw new TypeError(
+        `Cannot be type [${type}] when value contains ref [${value}] indicating type [${typeFromValue}]`
+      );
+    }
+    this.type = sanitized ? type : "unknown" /* unknown */;
+    this.raw = sanitized;
+    if (type === "sha" /* sha */) {
+      __privateSet(this, _sha, sanitized);
+    } else {
+      this.short = short;
+    }
+    const prefix = referenceTypeMapper[type];
+    if (!prefix || !short)
+      return;
+    this.ref = `${prefix}${short}`;
+  }
+  get value() {
+    return this.ref || __privateGet(this, _sha) || this.short || "";
+  }
+  get sha() {
+    return __privateGet(this, _sha);
+  }
+  isSame(reference) {
+    if (this.isEmptyOrUnknown || reference.isEmptyOrUnknown)
+      return false;
+    if (this.isValidated && reference.isValidated)
+      return this.sha === reference.sha;
+    if (this.isFullyQualified && reference.isFullyQualified)
+      return this.ref === reference.ref;
+    return this.type === reference.type && this.short === reference.short;
+  }
+  validate(sha) {
+    if (this.isEmptyOrUnknown)
+      throw new Error("Cannot validate when type is unknown");
+    if (__privateGet(this, _sha))
+      throw new Error("Sha is already set");
+    __privateSet(this, _sha, toUndefinedIfEmptyString(sha));
+    return this;
+  }
+  get isValidated() {
+    return this.isKnown && !!__privateGet(this, _sha);
+  }
+  get isFullyQualified() {
+    return !!this.ref;
+  }
+  get isValidatedOrFullyQualified() {
+    return this.isValidated || this.isFullyQualified;
+  }
+  get isTag() {
+    return this.type === "tag" /* tag */;
+  }
+  get isBranch() {
+    return this.type === "branch" /* branch */;
+  }
+  get isEmpty() {
+    return !this.value;
+  }
+  get isUnknown() {
+    return this.type === "unknown" /* unknown */;
+  }
+  get isEmptyOrUnknown() {
+    return this.isEmpty || this.isUnknown;
+  }
+  get isKnown() {
+    return !this.isUnknown;
+  }
+  toString() {
+    return `${this.type}:${this.ref || this.short || __privateGet(this, _sha) || "{empty}"}`;
+  }
+  toJSON() {
+    return __spreadProps(__spreadValues({}, this), {
+      sha: __privateGet(this, _sha),
+      isValidated: this.isValidated
+    });
+  }
+  static parseShort(raw) {
+    if (!raw)
+      return "";
+    return raw.trim().replace(REFS_PREFIXES_EXPRESSION, "");
+  }
+  static parseType(raw) {
+    const sanitized = raw == null ? void 0 : raw.trim();
+    if (!sanitized)
+      return "unknown" /* unknown */;
+    for (const [type, prefix] of referenceTypeMapperEntries) {
+      if (sanitized.startsWith(prefix)) {
+        return type;
+      }
+    }
+    return "unknown" /* unknown */;
+  }
+  static parse(raw) {
+    const type = _GitReference.parseType(raw);
+    const short = this.parseShort(raw);
+    if (type === "pr" /* pr */) {
+      const pullNumber = parsePullNumberFromShortReference(short);
+      return pullNumber ? _GitReference.PullRequest(pullNumber, raw) : _GitReference.Unknown(raw);
+    }
+    return type == "unknown" /* unknown */ ? _GitReference.Unknown(raw) : new _GitReference(type, raw);
+  }
+  static for(reference) {
+    return new _GitReference(reference.type, reference.value);
+  }
+  static Empty() {
+    return new EmptyGitReference();
+  }
+  static Unknown(value) {
+    if (!(value == null ? void 0 : value.trim()))
+      return _GitReference.Empty();
+    return new UnknownGitReference(value);
+  }
+  static Sha(value) {
+    if (!(value == null ? void 0 : value.trim()))
+      return _GitReference.Empty();
+    return new _GitReference("sha" /* sha */, value);
+  }
+  static Tag(value) {
+    if (!(value == null ? void 0 : value.trim()))
+      return _GitReference.Empty();
+    return new _GitReference("tag" /* tag */, value);
+  }
+  static Branch(value) {
+    if (!(value == null ? void 0 : value.trim()))
+      return _GitReference.Empty();
+    return new _GitReference("branch" /* branch */, value);
+  }
+  static PullRequest(pullNumber, value) {
+    if (!(value == null ? void 0 : value.trim()))
+      return _GitReference.Empty();
+    return new PullRequestReference(pullNumber, value);
+  }
+};
+var GitReference = _GitReference;
+_sha = new WeakMap();
+var EmptyGitReference = class extends GitReference {
+  constructor() {
+    super("unknown" /* unknown */, "");
+  }
+};
+var UnknownGitReference = class extends GitReference {
+  constructor(value) {
+    super("unknown" /* unknown */, value);
+  }
+};
+var PullRequestReference = class extends GitReference {
+  constructor(pullNumber, value) {
+    super("pr" /* pr */, value);
+    this.pullNumber = pullNumber;
+  }
+  toJSON() {
+    return super.toJSON();
+  }
+};
+
+// src/github-api.ts
+function getTagReference(octokit, tag) {
+  return __async(this, null, function* () {
+    const result = yield getRef(octokit, `tags/${tag}`);
+    return result ? GitReference.Tag(result.ref).validate(result.object.sha) : null;
+  });
+}
+function getBranchReference(octokit, branch) {
+  return __async(this, null, function* () {
+    const result = yield getRef(octokit, `heads/${branch}`);
+    return result ? GitReference.Branch(result.ref).validate(result.object.sha) : null;
+  });
+}
+function getRef(octokit, ref) {
+  return __async(this, null, function* () {
+    if (!ref)
+      throw new TypeError("Reference is empty");
+    try {
+      const { data: foundRef } = yield octokit.rest.git.getRef(__spreadProps(__spreadValues({}, import_github2.context.repo), {
+        ref
+      }));
+      return foundRef;
+    } catch (e) {
+      if (e.status === 404) {
+        core.debug(`Reference not found [${ref}]`);
+        return null;
+      }
+      throw new Error(`Retrieving reference [${ref}] failed with the following error: ${e}`);
+    }
+  });
+}
+function getLatestReleaseReference(octokit) {
+  return __async(this, null, function* () {
+    const repoFullName = `${import_github2.context.repo.owner}/${import_github2.context.repo.repo}`;
+    try {
+      const { data: release } = yield octokit.rest.repos.getLatestRelease(import_github2.context.repo);
+      return GitReference.Tag(`${REFS_TAGS}${release.tag_name}`);
+    } catch (e) {
+      if (e.status === 404) {
+        core.debug(`No latest release found from [${repoFullName}]`);
+        return null;
+      }
+      throw new Error(
+        `Retrieving latest release from [${repoFullName}] failed with the following error: ${e}`
+      );
+    }
+  });
+}
+function getPullRequest(octokit, pullNumber) {
+  return __async(this, null, function* () {
+    if (!pullNumber)
+      throw new TypeError("Missing pull number");
+    try {
+      const { data: foundPR } = yield octokit.rest.pulls.get(__spreadProps(__spreadValues({}, import_github2.context.repo), {
+        pull_number: pullNumber
+      }));
+      return foundPR;
+    } catch (e) {
+      if (e.status === 404) {
+        core.debug(`PR not found [${pullNumber}]`);
+        return null;
+      }
+      throw new Error(
+        `Retrieving PR by number [${pullNumber}] failed with the following error: ${e}`
+      );
+    }
+  });
+}
+function getPullRequestFromSha(octokit, reference) {
+  return __async(this, null, function* () {
+    if (!(reference == null ? void 0 : reference.sha))
+      throw new TypeError("sha is empty");
+    try {
+      const { data } = yield octokit.rest.repos.listPullRequestsAssociatedWithCommit(__spreadProps(__spreadValues({}, import_github2.context.repo), {
+        commit_sha: reference.sha
+      }));
+      core.debug(
+        `Pull requests found by sha [${reference.sha}]: ${JSON.stringify(data, void 0, 2)}`
+      );
+      if (data.length === 1) {
+        return data[0];
+      }
+      const pullRequestsOpen = data.filter((x) => x.state.toLowerCase() === "open");
+      if ((pullRequestsOpen == null ? void 0 : pullRequestsOpen.length) > 1) {
+        core.warning(`Multiple PRs found by sha [${reference.sha}]. Unable to identify commits`);
+        return null;
+      }
+      return pullRequestsOpen[0];
+    } catch (e) {
+      if (e.status === 404) {
+        core.debug(`Pull Requests not found using sha [${reference.sha}]`);
+        return null;
+      }
+      throw new Error(
+        `Retrieving pull requests using sha [${reference.sha}] failed with the following error: ${e}`
+      );
+    }
+  });
+}
+function hasCommit(octokit, sha) {
+  return __async(this, null, function* () {
+    if (!sha)
+      throw new TypeError("Missing sha");
+    try {
+      const { data: found } = yield octokit.rest.git.getCommit(__spreadProps(__spreadValues({}, import_github2.context.repo), {
+        commit_sha: sha
+      }));
+      return !!found;
+    } catch (e) {
+      if (e.status === 404) {
+        core.debug(`Commit not found with sha [${sha}]`);
+        return false;
+      }
+      throw new Error(`Retrieving sha [${sha}] failed with the following error: ${e}`);
+    }
+  });
+}
+function getPRFiles(octokit, pullNumber) {
+  return __async(this, null, function* () {
+    if (!pullNumber)
+      throw new TypeError("Missing pull number");
+    const files = [];
+    try {
+      const iterator = octokit.paginate.iterator(octokit.rest.pulls.listFiles, __spreadProps(__spreadValues({}, import_github2.context.repo), {
+        pull_number: pullNumber
+      }));
+      try {
+        for (var iter = __forAwait(iterator), more, temp, error; more = !(temp = yield iter.next()).done; more = false) {
+          const { data } = temp.value;
+          for (const { filename, status, sha } of data) {
+            files.push({ filename, status, sha });
+          }
+        }
+      } catch (temp) {
+        error = [temp];
+      } finally {
+        try {
+          more && (temp = iter.return) && (yield temp.call(iter));
+        } finally {
+          if (error)
+            throw error[0];
+        }
+      }
+      return files;
+    } catch (e) {
+      if (e.status === 404) {
+        core.debug(`PR not found [${pullNumber}]`);
+        return [];
+      }
+      throw new Error(
+        `Retrieving files from PR [${pullNumber}] failed with the following error: ${e}`
+      );
+    }
+  });
+}
+function getFilesFromBasehead(octokit, headLog, baseLog) {
+  return __async(this, null, function* () {
+    var _a;
+    if (!headLog)
+      throw new TypeError("Missing head log");
+    if (!baseLog)
+      throw new TypeError("Missing base log");
+    const basehead = `${baseLog}...${headLog}`;
+    const files = [];
+    try {
+      const iterator = octokit.paginate.iterator(octokit.rest.repos.compareCommitsWithBasehead, __spreadProps(__spreadValues({}, import_github2.context.repo), {
+        basehead
+      }));
+      try {
+        for (var iter = __forAwait(iterator), more, temp, error; more = !(temp = yield iter.next()).done; more = false) {
+          const { data } = temp.value;
+          for (const { filename, status, sha } of (_a = data.files) != null ? _a : []) {
+            files.push({ filename, status, sha });
+          }
+        }
+      } catch (temp) {
+        error = [temp];
+      } finally {
+        try {
+          more && (temp = iter.return) && (yield temp.call(iter));
+        } finally {
+          if (error)
+            throw error[0];
+        }
+      }
+      return files;
+    } catch (e) {
+      if (e.status === 404) {
+        console.warn(`No commits found with basehead [${basehead}]`);
+        return [];
+      }
+      throw new Error(`Retrieving commits [${basehead}] failed with the following error: ${e}`);
+    }
+  });
+}
+
+// src/References/reference-utils.ts
+function validateReference(octokit, raw, force = false) {
+  return __async(this, null, function* () {
+    if (!raw)
+      return GitReference.Unknown();
+    const reference = raw instanceof GitReference ? raw : GitReference.parse(raw);
+    if (reference.isEmpty || !force && reference.isValidatedOrFullyQualified) {
+      return reference;
+    }
+    console.info(`Attempting to identify reference [${raw}]...`);
+    core2.debug(`Validating reference ${JSON.stringify(reference, void 0, 2)}`);
+    const tagReference = reference.isUnknown || reference.isTag ? yield getTagReference(octokit, reference.value) : void 0;
+    if (tagReference) {
+      console.info("Reference identified as tag!");
+      return tagReference;
+    }
+    console.info("Not identified as tag, attempting lookup as branch...");
+    const branchReference = reference.isUnknown || reference.isBranch ? yield getBranchReference(octokit, reference.value) : void 0;
+    if (branchReference) {
+      console.info("Reference identified as branch!");
+      return branchReference;
+    }
+    const possiblePullRequest = reference instanceof PullRequestReference || reference.isBranch || reference.isUnknown;
+    const pullNumber = parsePullNumberFromShortReference(reference.short);
+    const pullRequest = possiblePullRequest && pullNumber ? yield getPullRequest(octokit, pullNumber) : void 0;
+    if (pullRequest && pullNumber) {
+      const prReference = GitReference.PullRequest(pullNumber, pullRequest.head.ref).validate(
+        pullRequest.head.sha
+      );
+      console.info("Reference identified as PR branch!");
+      return prReference;
+    }
+    console.info("Not identified as branch, attempting lookup as a sha...");
+    if (!(yield hasCommit(octokit, reference.value))) {
+      console.warn("Unable to identify reference!");
+      return GitReference.Unknown(reference.value);
+    }
+    console.info("Reference identified as a sha!");
+    return GitReference.Sha(reference.value);
+  });
+}
+function resolveLatestReleaseReference(octokit, reference, fallbackToLatest2, defaultBranch) {
+  return __async(this, null, function* () {
+    const latestReleaseReference = yield getLatestReleaseReference(octokit);
+    if (!latestReleaseReference) {
+      throw new Error(`Unable to resolve latest release. No published release exists on the repo.`);
+    }
+    if (fallbackToLatest2) {
+      return latestReleaseReference;
+    }
+    if (reference.isEmptyOrUnknown) {
+      throw new TypeError(`Base reference cannot be empty or unknown`);
+    }
+    if (!defaultBranch) {
+      throw new TypeError(
+        `Missing default branch. Must provide inorder to fallback to latest release.`
+      );
+    }
+    const defaultBranchReference = yield validateReference(octokit, defaultBranch, true);
+    core2.debug(
+      `Validated [default] base reference ${JSON.stringify(defaultBranchReference, void 0, 2)}`
+    );
+    if (defaultBranchReference.isEmptyOrUnknown) {
+      throw new Error(
+        `Unable to fallback base reference! Using an unknown default branch [${defaultBranch}].`
+      );
+    }
+    if (!defaultBranchReference.isValidated || !reference.isValidated) {
+      throw new Error(`Missing sha - unable compare base branch with default branch`);
+    }
+    if (!defaultBranchReference.isSame(reference)) {
+      return reference;
+    }
+    core2.warning(
+      `Default branch and base branch have the same head sha. Using latest release [${latestReleaseReference.short}]...`
+    );
+    return latestReleaseReference;
+  });
+}
+
+// src/files.ts
+var failOnUnknownReferenceType = core3.getBooleanInput("fail-on-unknown-reference");
+var baseReferenceInput = core3.getInput("base-reference");
+var defaultBranchInput = core3.getInput("default-branch", { required: true });
+var fallbackToLatest = core3.getBooleanInput("fallback-base-reference");
+var fallbackToLatestIfDefault = core3.getBooleanInput("fallback-base-reference-if-default");
+function reduceFiles(files) {
+  return files.filter((file) => file.status != "unchanged").map(({ filename }) => filename);
+}
+function getFilesFromPullRequest(octokit, pullRequest) {
+  return __async(this, null, function* () {
+    if (!pullRequest)
+      throw new TypeError("Missing pull request payload");
+    const { title, number, changed_files } = pullRequest;
+    core3.debug(`PR #${number} changed files [${changed_files}]`);
+    const files = yield getPRFiles(octokit, number);
+    console.info(`Found ${files.length} files in PR #${number} [${title}]`);
+    core3.debug(JSON.stringify(files, void 0, 2));
+    return reduceFiles(files);
+  });
+}
+function getFilesFromCommits(octokit, reference) {
+  return __async(this, null, function* () {
+    let baseReference = GitReference.parse(baseReferenceInput);
+    if (!fallbackToLatest && !fallbackToLatestIfDefault && !failOnUnknownReferenceType) {
+      core3.debug(`Parsed base reference ${JSON.stringify(baseReference, void 0, 2)}`);
+    }
+    if (!fallbackToLatest) {
+      baseReference = yield validateReference(
+        octokit,
+        baseReference,
+        fallbackToLatestIfDefault || failOnUnknownReferenceType
+      );
+      core3.debug(`Validated [base] reference ${JSON.stringify(baseReference, void 0, 2)}`);
+    }
+    if (fallbackToLatest || fallbackToLatestIfDefault) {
+      baseReference = yield resolveLatestReleaseReference(
+        octokit,
+        baseReference,
+        fallbackToLatest,
+        defaultBranchInput
+      );
+    }
+    if (baseReference.isEmptyOrUnknown) {
+      throw new Error(`Base reference is unknown [${baseReference}]`);
+    }
+    const baseLog = baseReference.sha || baseReference.value;
+    if (!baseLog) {
+      console.warn(`Base log is empty, unable to find commits`);
+      return [];
+    }
+    const headLog = reference.sha || reference.value;
+    if (!headLog) {
+      console.warn(`Head log is empty, unable to find commits`);
+      return [];
+    }
+    const files = yield getFilesFromBasehead(octokit, headLog, baseLog);
+    console.info(
+      `Found ${files.length} files in using base log [${baseLog}] and head log[${headLog}]`
+    );
+    core3.debug(JSON.stringify(files, void 0, 2));
+    return reduceFiles(files);
+  });
+}
+function getAllFiles(octokit, referenceRaw) {
+  return __async(this, null, function* () {
+    if (!(referenceRaw == null ? void 0 : referenceRaw.trim()) && isPullRequest) {
+      return yield getFilesFromPullRequest(octokit, import_github3.context.payload.pull_request);
+    }
+    if (!referenceRaw) {
+      console.warn("No reference of which to identify changed files");
+      return [];
+    }
+    const reference = yield validateReference(octokit, referenceRaw, failOnUnknownReferenceType);
+    if (reference.isEmptyOrUnknown && failOnUnknownReferenceType) {
+      throw new Error(`Reference is unknown [${reference}]`);
+    }
+    if (reference.isEmpty)
+      return [];
+    core3.debug(`Validated reference ${JSON.stringify(reference, void 0, 2)}`);
+    if (reference instanceof PullRequestReference) {
+      const pullRequest2 = yield getPullRequest(octokit, reference.pullNumber);
+      return yield getFilesFromPullRequest(octokit, pullRequest2);
+    }
+    const pullRequest = reference.isValidated ? yield getPullRequestFromSha(octokit, reference) : void 0;
+    if (pullRequest) {
+      console.info("Associated PR found!");
+      return yield getFilesFromPullRequest(octokit, pullRequest);
+    }
+    console.info("No associated PR found!");
+    if (!baseReferenceInput)
+      return [];
+    console.info("Attempting to identify files using base reference...");
+    return yield getFilesFromCommits(octokit, reference);
+  });
+}
+
+// src/identify.ts
+var core4 = __toESM(require_core());
 var github = __toESM(require_github());
 
 // src/Globs/Glob.ts
@@ -9036,6 +9612,9 @@ var GlobMatches = class {
       throw new TypeError("matchers cannot be empty or have empty values");
     __privateSet(this, _matchers, matchers);
   }
+  get count() {
+    return __privateGet(this, _matchers).length;
+  }
   firstMatch() {
     if (!__privateGet(this, _hasIdentified2))
       throw new TypeError("Must first identify matches");
@@ -9174,7 +9753,7 @@ function buildGlobsFromInputs({
   const typedPatternEntries = Object.entries(
     typedPatternsInput2 ? JSON.parse(removeAllLineEndings(typedPatternsInput2)) : {}
   ).filter(
-    ([, globExpression]) => globExpression.trim() && globExpression.toLowerCase() !== DEFAULT_RESULT_PROP_NAME
+    ([, globExpression]) => globExpression.trim() && globExpression.toLowerCase() !== OUTPUT_RESULT_NAME
   );
   const builder = new GlobBuilder({ globExpressionOptions });
   builder.includes(typedPatternEntries);
@@ -9212,40 +9791,43 @@ function identifyChanges(filenames, matchers) {
       const [name, { glob, isInclude, hasMatches, matchedFilenames }] = matcher;
       const sanitizedName = name.replace("__", "");
       if (hasMatches) {
-        core.info(
+        core4.info(
           `Changes identified for [${sanitizedName}:${glob.type}] with glob [${glob.value}] for filename(s):
 ${matchedFilenames.join("\n")}`
         );
       } else {
-        core.info(
+        core4.info(
           `No changes identified for [${sanitizedName}:${glob.type}] with glob [${glob.value}]`
         );
       }
-      core.debug(`Glob [${name}]: ${JSON.stringify(matcher)}`);
+      core4.debug(`Glob [${name}]: ${JSON.stringify(matcher)}`);
       if (!isInclude || excludeNamesAsOutput.includes(name))
         continue;
-      core.setOutput(name, hasMatches);
+      core4.setOutput(name, hasMatches);
     }
-    core.debug(
+    core4.debug(
       `Glob expressions matched ${matchers.matches.map((pattern) => pattern.glob.value).join(", ")}`
     );
     if (!matchers.hasMatches) {
-      core.warning(`No changes identified`);
+      core4.warning(`No changes identified`);
       return false;
     }
     if (matchers.matches.length == 1) {
       const matcher = matchers.firstMatch();
-      core.notice(
-        `Changes identified using ${matcher.glob.value} [${matcher.glob.expression}] with matching filename [${matcher.firstMatchedFilename}]`
+      core4.notice(
+        `Changes identified using [${matcher.glob.value}] with matching filename [${matcher.firstMatchedFilename}]`
       );
       return true;
     }
-    yield core.summary.addHeading(
+    yield core4.summary.addHeading(
       github.context.action.toLowerCase() === "__self" ? "Identified Changes" : github.context.action
-    ).addRaw(`Total of ${matchers.matches.length} matched expressions identified.`, true).addSeparator().addDetails(
+    ).addRaw(
+      `Total of ${matchers.matches.length} out of ${matchers.count} matched expressions identified.`,
+      true
+    ).addSeparator().addDetails(
       `Matched expression details`,
       matchers.matches.map(
-        ({ glob, hasMatches, firstMatchedFilename }) => `${hasMatches ? "\u2714\uFE0F" : "\u274C"}\u2714 <strong>${glob.value}</strong> \u{1F7F0}\uFE0F ${hasMatches ? firstMatchedFilename : "no match"}`
+        ({ glob, hasMatches, firstMatchedFilename }) => `${hasMatches ? "\u2714\uFE0F" : "\u274C"}<strong>${glob.value}</strong> \u{1F7F0}\uFE0F ${hasMatches ? firstMatchedFilename : "no match"}`
       ).join("<br />")
     ).write();
     return true;
@@ -9253,60 +9835,44 @@ ${matchedFilenames.join("\n")}`
 }
 
 // src/index.ts
-var token = core2.getInput("github-token", { required: true });
-core2.setSecret(token);
-var referenceInput = core2.getInput("reference");
-var baseReferenceInput = core2.getInput("base-reference");
-var ownerInput = core2.getInput("owner");
-var repoInput = core2.getInput("repo");
-var patternInput = core2.getMultilineInput("pattern");
-var typedPatternsInput = core2.getInput("patterns");
-var expressionInput = core2.getInput("expression");
-var excludePatternInput = core2.getMultilineInput("exclude-pattern");
-var excludeExpressionInput = core2.getInput("exclude-expression");
-var optionsInput = core2.getInput("options");
+var token = core5.getInput("github-token", { required: true });
+core5.setSecret(token);
+var referenceInput = core5.getInput("reference");
+var fallBackToWorkflowContext = core5.getBooleanInput("fallback-to-workflow-context");
+var patternInput = core5.getMultilineInput("pattern");
+var typedPatternsInput = core5.getInput("patterns");
+var expressionInput = core5.getInput("expression");
+var excludePatternInput = core5.getMultilineInput("exclude-pattern");
+var excludeExpressionInput = core5.getInput("exclude-expression");
+var optionsInput = core5.getInput("options");
 function run() {
   return __async(this, null, function* () {
-    var _a;
     if (!expressionInput && !patternInput.length && !typedPatternsInput.length)
       throw new TypeError("A pattern or expression is required");
-    let foundChanges = false;
-    try {
-      const octokit = github2.getOctokit(token);
-      const { owner: ownerContext, repo: repoContext } = github2.context.repo;
-      const owner = ownerInput || ownerContext;
-      const repo = repoInput || repoContext;
-      const baseReference = baseReferenceInput ? baseReferenceInput : (yield octokit.rest.repos.getLatestRelease({ owner, repo })).data.tag_name;
-      const reference = referenceInput || github2.context.ref;
-      const patterns = buildGlobsFromInputs({
-        optionsInput,
-        patternInput,
-        excludePatternInput,
-        typedPatternsInput,
-        expressionInput,
-        excludeExpressionInput
-      });
-      console.info("Processed Inputs", {
-        reference,
-        baseReference,
-        includes: patterns.includes,
-        excludes: patterns.excludes
-      });
-      const { files } = (yield octokit.rest.repos.compareCommitsWithBasehead({
-        owner,
-        repo,
-        basehead: `${baseReference}...${reference}`
-      })).data;
-      const filenames = (_a = files == null ? void 0 : files.filter((file) => file.status != "unchanged").map(({ filename }) => filename)) != null ? _a : [];
-      console.debug("Filenames that have changed", filenames);
-      foundChanges = yield identifyChanges(filenames, patterns);
-    } finally {
-      core2.setOutput(DEFAULT_RESULT_PROP_NAME, foundChanges);
+    core5.setOutput(OUTPUT_RESULT_NAME, false);
+    const octokit = (0, import_github4.getOctokit)(token);
+    const patterns = buildGlobsFromInputs({
+      optionsInput,
+      patternInput,
+      excludePatternInput,
+      typedPatternsInput,
+      expressionInput,
+      excludeExpressionInput
+    });
+    const reference = referenceInput || (fallBackToWorkflowContext ? import_github4.context.ref : void 0);
+    const filenames = yield getAllFiles(octokit, reference);
+    if (!filenames.length) {
+      core5.info("No files changed!");
+      return;
     }
+    console.info("Filenames changed", JSON.stringify(filenames, void 0, 2));
+    const foundChanges = yield identifyChanges(filenames, patterns);
+    core5.setOutput(OUTPUT_RESULT_NAME, foundChanges);
   });
 }
 run().catch((error) => {
-  core2.setFailed(error.message);
+  core5.setOutput(OUTPUT_RESULT_NAME, false);
+  core5.setFailed(error.message);
   throw error;
 });
 /*! Bundled license information:

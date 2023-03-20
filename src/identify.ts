@@ -1,6 +1,6 @@
 import * as core from '@actions/core';
 import * as github from '@actions/github';
-import { DEFAULT_RESULT_PROP_NAME, Filename, GlobExpression } from './globals';
+import { OUTPUT_RESULT_NAME, Filename, GlobExpression } from './globals';
 import GlobMatches from './Globs/GlobMatches';
 import { GlobExpressionOptions, GlobBuilder } from './Globs/GlobsBuilder';
 
@@ -42,7 +42,7 @@ export function buildGlobsFromInputs({
       : ({} as Record<string, string>)
   ).filter(
     ([, globExpression]) =>
-      globExpression.trim() && globExpression.toLowerCase() !== DEFAULT_RESULT_PROP_NAME
+      globExpression.trim() && globExpression.toLowerCase() !== OUTPUT_RESULT_NAME
   );
 
   const builder = new GlobBuilder({ globExpressionOptions });
@@ -122,7 +122,7 @@ export default async function identifyChanges(
   if (matchers.matches.length == 1) {
     const matcher = matchers.firstMatch();
     core.notice(
-      `Changes identified using ${matcher.glob.value} [${matcher.glob.expression}] with matching filename [${matcher.firstMatchedFilename}]`
+      `Changes identified using [${matcher.glob.value}] with matching filename [${matcher.firstMatchedFilename}]`
     );
     return true;
   }
@@ -134,14 +134,17 @@ export default async function identifyChanges(
         ? 'Identified Changes'
         : github.context.action
     )
-    .addRaw(`Total of ${matchers.matches.length} matched expressions identified.`, true)
+    .addRaw(
+      `Total of ${matchers.matches.length} out of ${matchers.count} matched expressions identified.`,
+      true
+    )
     .addSeparator()
     .addDetails(
       `Matched expression details`,
       matchers.matches
         .map(
           ({ glob, hasMatches, firstMatchedFilename }) =>
-            `${hasMatches ? '✔️' : '❌'}✔ <strong>${glob.value}</strong> 🟰️ ${
+            `${hasMatches ? '✔️' : '❌'}<strong>${glob.value}</strong> 🟰️ ${
               hasMatches ? firstMatchedFilename : 'no match'
             }`
         )
