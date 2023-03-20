@@ -2672,8 +2672,8 @@ var require_dist_node2 = __commonJS({
     function isKeyOperator(operator) {
       return operator === ";" || operator === "&" || operator === "?";
     }
-    function getValues(context3, operator, key, modifier) {
-      var value = context3[key], result = [];
+    function getValues(context4, operator, key, modifier) {
+      var value = context4[key], result = [];
       if (isDefined(value) && value !== "") {
         if (typeof value === "string" || typeof value === "number" || typeof value === "boolean") {
           value = value.toString();
@@ -2733,7 +2733,7 @@ var require_dist_node2 = __commonJS({
         expand: expand2.bind(null, template)
       };
     }
-    function expand2(template, context3) {
+    function expand2(template, context4) {
       var operators = ["+", "#", ".", "/", ";", "?", "&"];
       return template.replace(/\{([^\{\}]+)\}|([^\{\}]+)/g, function(_, expression, literal) {
         if (expression) {
@@ -2745,7 +2745,7 @@ var require_dist_node2 = __commonJS({
           }
           expression.split(/,/g).forEach(function(variable) {
             var tmp = /([^:\*]*)(?::(\d+)|(\*))?/.exec(variable);
-            values.push(getValues(context3, operator, tmp[1], tmp[2] || tmp[3]));
+            values.push(getValues(context4, operator, tmp[1], tmp[2] || tmp[3]));
           });
           if (operator && operator !== "+") {
             var separator = ",";
@@ -7885,6 +7885,11 @@ var require_brace_expansion = __commonJS({
 var core2 = __toESM(require_core());
 var github2 = __toESM(require_github());
 
+// src/globals.ts
+var import_github = __toESM(require_github());
+var DEFAULT_RESULT_PROP_NAME = "result";
+var isPullRequest = import_github.context.eventName === "pull_request" || import_github.context.eventName === "pull_request_target";
+
 // src/identify.ts
 var core = __toESM(require_core());
 var github = __toESM(require_github());
@@ -9117,9 +9122,10 @@ var _GlobBuilder = class {
     return this.add(name, _GlobBuilder.for(globExpression, this.globExpressionOptions));
   }
   includes(entries) {
-    const resolvedEntries = entries.map(
-      ([name, glob]) => [name, _GlobBuilder.for(glob, this.globExpressionOptions)]
-    );
+    const resolvedEntries = entries.map(([name, glob]) => [
+      name,
+      _GlobBuilder.for(glob, this.globExpressionOptions)
+    ]);
     __privateSet(this, _globs, new Map([...__privateGet(this, _globs), ...resolvedEntries]));
   }
   excludeByExpression(name, glob, expression) {
@@ -9135,7 +9141,10 @@ var _GlobBuilder = class {
     if (__privateGet(this, _globs).size < 1) {
       throw new TypeError("Cannot build with no globs included or excluded");
     }
-    const matchers = [...__privateGet(this, _globs)].map(([name, glob]) => [name, new GlobMatcher(glob)]);
+    const matchers = [...__privateGet(this, _globs)].map(([name, glob]) => [
+      name,
+      new GlobMatcher(glob)
+    ]);
     return new GlobMatches(matchers);
   }
 };
@@ -9143,10 +9152,12 @@ var GlobBuilder = _GlobBuilder;
 _globs = new WeakMap();
 
 // src/identify.ts
-var EXPRESSION_ID = "__expression";
-var UNTYPED_PATTERN_ID = "__untypedPattern";
-var excludedIdsAsOutput = [EXPRESSION_ID, UNTYPED_PATTERN_ID];
-var DEFAULT_RESULT_PROP_NAME = "result";
+var ReservedMatcherName = /* @__PURE__ */ ((ReservedMatcherName2) => {
+  ReservedMatcherName2["expression"] = "__expression";
+  ReservedMatcherName2["untyped"] = "__untypedExpression";
+  return ReservedMatcherName2;
+})(ReservedMatcherName || {});
+var excludeNamesAsOutput = Object.values(ReservedMatcherName);
 function removeAllLineEndings(json) {
   return json.replaceAll(/\r?\n|\r/g, "");
 }
@@ -9170,24 +9181,24 @@ function buildGlobsFromInputs({
   const untypedPatterns = (_a = patternInput2.filter((patternValue) => patternValue == null ? void 0 : patternValue.trim())) != null ? _a : [];
   if (untypedPatterns.length)
     builder.includeByGlobExpression(
-      UNTYPED_PATTERN_ID,
+      "__untypedExpression" /* untyped */,
       untypedPatterns.length > 1 ? `{${untypedPatterns.join(",")}}` : untypedPatterns[0]
     );
   const excludePatterns = (_b = excludePatternInput2.filter((patternValue) => patternValue == null ? void 0 : patternValue.trim())) != null ? _b : [];
   if (excludePatterns.length)
     builder.excludeByGlobExpression(
-      `negate-${UNTYPED_PATTERN_ID}`,
+      `negate-${"__untypedExpression" /* untyped */}`,
       excludePatterns.length > 1 ? `{${excludePatterns.join(",")}}` : excludePatterns[0]
     );
   if (expressionInput2.trim())
     builder.includeByExpression(
-      EXPRESSION_ID,
+      "__expression" /* expression */,
       expressionInput2,
       new RegExp(expressionInput2, "g" + (globExpressionOptions.nocase ? "i" : ""))
     );
   if (excludeExpressionInput2.trim()) {
     builder.excludeByExpression(
-      `negate${EXPRESSION_ID}`,
+      `negate${"__expression" /* expression */}`,
       excludeExpressionInput2,
       new RegExp(excludeExpressionInput2, "g" + (globExpressionOptions.nocase ? "i" : ""))
     );
@@ -9211,7 +9222,7 @@ ${matchedFilenames.join("\n")}`
         );
       }
       core.debug(`Glob [${name}]: ${JSON.stringify(matcher)}`);
-      if (!isInclude || excludedIdsAsOutput.includes(name))
+      if (!isInclude || excludeNamesAsOutput.includes(name))
         continue;
       core.setOutput(name, hasMatches);
     }
@@ -9233,7 +9244,7 @@ ${matchedFilenames.join("\n")}`
       github.context.action.toLowerCase() === "__self" ? "Identified Changes" : github.context.action
     ).addList(
       matchers.matches.map(
-        ({ glob, hasMatches, firstMatchedFilename }) => `${glob.value}: ${hasMatches ? firstMatchedFilename : "no match"}`
+        ({ glob, hasMatches, firstMatchedFilename }) => `\`${glob.value}\` -> ${hasMatches ? firstMatchedFilename : "no match"}`
       )
     ).write();
     return true;
@@ -9289,7 +9300,7 @@ function run() {
       console.debug("Filenames that have changed", filenames);
       foundChanges = yield identifyChanges(filenames, patterns);
     } finally {
-      core2.setOutput("result", foundChanges);
+      core2.setOutput(DEFAULT_RESULT_PROP_NAME, foundChanges);
     }
   });
 }

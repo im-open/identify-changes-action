@@ -1,14 +1,15 @@
 import * as core from '@actions/core';
 import * as github from '@actions/github';
+import { DEFAULT_RESULT_PROP_NAME, Filename, GlobExpression } from './globals';
 import GlobMatches from './Globs/GlobMatches';
 import { GlobExpressionOptions, GlobBuilder } from './Globs/GlobsBuilder';
-import { Filename, GlobExpression } from './globals';
 
-export const EXPRESSION_ID = '__expression';
-export const UNTYPED_PATTERN_ID = '__untypedPattern';
-const excludedIdsAsOutput = [EXPRESSION_ID, UNTYPED_PATTERN_ID];
+enum ReservedMatcherName {
+  expression = '__expression',
+  untyped = '__untypedExpression'
+}
 
-const DEFAULT_RESULT_PROP_NAME = 'result';
+const excludeNamesAsOutput = Object.values(ReservedMatcherName);
 
 function removeAllLineEndings(json: string) {
   return json.replaceAll(/\r?\n|\r/g, '');
@@ -51,7 +52,7 @@ export function buildGlobsFromInputs({
 
   if (untypedPatterns.length)
     builder.includeByGlobExpression(
-      UNTYPED_PATTERN_ID,
+      ReservedMatcherName.untyped,
       untypedPatterns.length > 1 ? `{${untypedPatterns.join(',')}}` : untypedPatterns[0]
     );
 
@@ -59,20 +60,20 @@ export function buildGlobsFromInputs({
 
   if (excludePatterns.length)
     builder.excludeByGlobExpression(
-      `negate-${UNTYPED_PATTERN_ID}`,
+      `negate-${ReservedMatcherName.untyped}`,
       excludePatterns.length > 1 ? `{${excludePatterns.join(',')}}` : excludePatterns[0]
     );
 
   if (expressionInput.trim())
     builder.includeByExpression(
-      EXPRESSION_ID,
+      ReservedMatcherName.expression,
       expressionInput,
       new RegExp(expressionInput, 'g' + (globExpressionOptions.nocase ? 'i' : ''))
     );
 
   if (excludeExpressionInput.trim()) {
     builder.excludeByExpression(
-      `negate${EXPRESSION_ID}`,
+      `negate${ReservedMatcherName.expression}`,
       excludeExpressionInput,
       new RegExp(excludeExpressionInput, 'g' + (globExpressionOptions.nocase ? 'i' : ''))
     );
@@ -105,7 +106,7 @@ export default async function identifyChanges(
     }
     core.debug(`Glob [${name}]: ${JSON.stringify(matcher)}`);
 
-    if (!isInclude || excludedIdsAsOutput.includes(name)) continue;
+    if (!isInclude || excludeNamesAsOutput.includes(name as ReservedMatcherName)) continue;
     core.setOutput(name, hasMatches);
   }
 
@@ -136,7 +137,7 @@ export default async function identifyChanges(
     .addList(
       matchers.matches.map(
         ({ glob, hasMatches, firstMatchedFilename }) =>
-          `${glob.value}: ${hasMatches ? firstMatchedFilename : 'no match'}`
+          `\`${glob.value}\` -> ${hasMatches ? firstMatchedFilename : 'no match'}`
       )
     )
     .write();

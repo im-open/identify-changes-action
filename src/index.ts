@@ -1,5 +1,6 @@
 import * as core from '@actions/core';
 import * as github from '@actions/github';
+import { DEFAULT_RESULT_PROP_NAME } from './globals';
 import identifyChanges, { buildGlobsFromInputs } from './identify';
 
 const token = core.getInput('github-token', { required: true });
@@ -68,7 +69,7 @@ async function run() {
 
     foundChanges = await identifyChanges(filenames, patterns);
   } finally {
-    core.setOutput('result', foundChanges);
+    core.setOutput(DEFAULT_RESULT_PROP_NAME, foundChanges);
   }
 }
 

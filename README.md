@@ -2,9 +2,9 @@
 
 # Identify Changes Action
 
-Determines if there are changes based on patterns or expressions against file blobs within the repo.
+Determines if there are changes based on glob patterns or expressions.
 
-Utilizes [minmatch](https://www.npmjs.com/package/minimatch) for glob comparisions.
+Utilizes [minmatch](https://www.npmjs.com/package/minimatch) for glob comparisons.
 
 > See https://globster.xyz/ and https://datacadamia.com/lang/regexp/glob for help in pattern syntax
 
@@ -26,10 +26,10 @@ Utilizes [minmatch](https://www.npmjs.com/package/minimatch) for glob comparisio
 | `github-token`    | true        |                                                                                                        | Token required to compare and identify changes against GitHub repo.                                      |
 | `reference`       | false       | Current context                                                                                        | Reference to evaluate for changes.                                                                       |
 | `base-reference`  | false       | Latest release                                                                                         | Base reference to compare against.                                                                       |
-| `pattern`         | false       |                                                                                                        | Identify changes with defined blob matching pattern. Can supply multiple on seperate lines.              |
+| `pattern`         | false       |                                                                                                        | Identify changes with defined glob matching pattern. Can supply multiple on seperate lines.              |
 | `exclude-pattern` | false       |                                                                                                        | Excludes identified changes. Can supply multiple on seperate lines.                                      |
-| `patterns`        | false       |                                                                                                        | Identify changes with these defined blob matching patterns outputing individual results                  |
-| `options`         | false       | see [action definition](https://github.com/im-enrollment/identify-changes-action/blob/main/action.yml) | Options when comparing using blob patterns; see [minmatch](https://github.com/isaacs/minimatch#options). |
+| `patterns`        | false       |                                                                                                        | Identify changes with these defined glob matching patterns outputing individual results                  |
+| `options`         | false       | see [action definition](https://github.com/im-enrollment/identify-changes-action/glob/main/action.yml) | Options when comparing using glob patterns; see [minmatch](https://github.com/isaacs/minimatch#options). |
 
 > Additional inputs can be found on the [action definition](https://github.com/im-enrollment/identify-changes-action/blob/main/action.yml)
 
@@ -70,7 +70,7 @@ jobs:
           reference: ${{ github.ref_name }}
           patterns: |
             {
-              "projectA": "src/ProjectA/**",
+              "projectAOrC": "src/ProjectA/**, src/ProjectC/**",
               "projectB:" "src/ProjectB/**",
               "frontEndTests": "src/ProjectA/FrontEnd/*.tests.js",
               "systemTests": "tests/**"
@@ -78,7 +78,7 @@ jobs:
 
         # Step Output Vars
         outputs.result = 'true' // Are there any changes in any of the patterns provided
-        outputs.projectA = 'false'
+        outputs.projectAOrC = 'false'
         outputs.projectB = 'true'
         outputs.frontEndTests = 'false'
         outputs.systemTests = 'false'
