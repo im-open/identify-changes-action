@@ -9153,8 +9153,8 @@ _globs = new WeakMap();
 
 // src/identify.ts
 var ReservedMatcherName = /* @__PURE__ */ ((ReservedMatcherName2) => {
-  ReservedMatcherName2["expression"] = "__expression";
-  ReservedMatcherName2["untyped"] = "__untypedExpression";
+  ReservedMatcherName2["expression"] = "__non-glob-expression";
+  ReservedMatcherName2["untyped"] = "__untyped-expression";
   return ReservedMatcherName2;
 })(ReservedMatcherName || {});
 var excludeNamesAsOutput = Object.values(ReservedMatcherName);
@@ -9181,24 +9181,24 @@ function buildGlobsFromInputs({
   const untypedPatterns = (_a = patternInput2.filter((patternValue) => patternValue == null ? void 0 : patternValue.trim())) != null ? _a : [];
   if (untypedPatterns.length)
     builder.includeByGlobExpression(
-      "__untypedExpression" /* untyped */,
+      "__untyped-expression" /* untyped */,
       untypedPatterns.length > 1 ? `{${untypedPatterns.join(",")}}` : untypedPatterns[0]
     );
   const excludePatterns = (_b = excludePatternInput2.filter((patternValue) => patternValue == null ? void 0 : patternValue.trim())) != null ? _b : [];
   if (excludePatterns.length)
     builder.excludeByGlobExpression(
-      `negate-${"__untypedExpression" /* untyped */}`,
+      `negate-${"__untyped-expression" /* untyped */}`,
       excludePatterns.length > 1 ? `{${excludePatterns.join(",")}}` : excludePatterns[0]
     );
   if (expressionInput2.trim())
     builder.includeByExpression(
-      "__expression" /* expression */,
+      "__non-glob-expression" /* expression */,
       expressionInput2,
       new RegExp(expressionInput2, "g" + (globExpressionOptions.nocase ? "i" : ""))
     );
   if (excludeExpressionInput2.trim()) {
     builder.excludeByExpression(
-      `negate${"__expression" /* expression */}`,
+      `negate-${"__non-glob-expression" /* expression */}`,
       excludeExpressionInput2,
       new RegExp(excludeExpressionInput2, "g" + (globExpressionOptions.nocase ? "i" : ""))
     );
@@ -9236,16 +9236,17 @@ ${matchedFilenames.join("\n")}`
     if (matchers.matches.length == 1) {
       const matcher = matchers.firstMatch();
       core.notice(
-        `Changes identified using glob expression [${matcher.glob.value}] with matching filename [${matcher.firstMatchedFilename}]`
+        `Changes identified using ${matcher.glob.value} [${matcher.glob.expression}] with matching filename [${matcher.firstMatchedFilename}]`
       );
       return true;
     }
     yield core.summary.addHeading(
       github.context.action.toLowerCase() === "__self" ? "Identified Changes" : github.context.action
-    ).addList(
+    ).addRaw(`Total of ${matchers.matches.length} matched expressions identified.`, true).addSeparator().addDetails(
+      `Matched expression details`,
       matchers.matches.map(
-        ({ glob, hasMatches, firstMatchedFilename }) => `\`${glob.value}\` -> ${hasMatches ? firstMatchedFilename : "no match"}`
-      )
+        ({ glob, hasMatches, firstMatchedFilename }) => `${hasMatches ? "\u2714\uFE0F" : "\u274C"}\u2714 <strong>${glob.value}</strong> \u{1F7F0}\uFE0F ${hasMatches ? firstMatchedFilename : "no match"}`
+      ).join("<br />")
     ).write();
     return true;
   });

@@ -5,8 +5,8 @@ import GlobMatches from './Globs/GlobMatches';
 import { GlobExpressionOptions, GlobBuilder } from './Globs/GlobsBuilder';
 
 enum ReservedMatcherName {
-  expression = '__expression',
-  untyped = '__untypedExpression'
+  expression = '__non-glob-expression',
+  untyped = '__untyped-expression'
 }
 
 const excludeNamesAsOutput = Object.values(ReservedMatcherName);
@@ -73,7 +73,7 @@ export function buildGlobsFromInputs({
 
   if (excludeExpressionInput.trim()) {
     builder.excludeByExpression(
-      `negate${ReservedMatcherName.expression}`,
+      `negate-${ReservedMatcherName.expression}`,
       excludeExpressionInput,
       new RegExp(excludeExpressionInput, 'g' + (globExpressionOptions.nocase ? 'i' : ''))
     );
@@ -122,7 +122,7 @@ export default async function identifyChanges(
   if (matchers.matches.length == 1) {
     const matcher = matchers.firstMatch();
     core.notice(
-      `Changes identified using glob expression [${matcher.glob.value}] with matching filename [${matcher.firstMatchedFilename}]`
+      `Changes identified using ${matcher.glob.value} [${matcher.glob.expression}] with matching filename [${matcher.firstMatchedFilename}]`
     );
     return true;
   }
@@ -134,11 +134,18 @@ export default async function identifyChanges(
         ? 'Identified Changes'
         : github.context.action
     )
-    .addList(
-      matchers.matches.map(
-        ({ glob, hasMatches, firstMatchedFilename }) =>
-          `\`${glob.value}\` -> ${hasMatches ? firstMatchedFilename : 'no match'}`
-      )
+    .addRaw(`Total of ${matchers.matches.length} matched expressions identified.`, true)
+    .addSeparator()
+    .addDetails(
+      `Matched expression details`,
+      matchers.matches
+        .map(
+          ({ glob, hasMatches, firstMatchedFilename }) =>
+            `${hasMatches ? '✔️' : '❌'}✔ <strong>${glob.value}</strong> 🟰️ ${
+              hasMatches ? firstMatchedFilename : 'no match'
+            }`
+        )
+        .join('<br />')
     )
     .write();
 
