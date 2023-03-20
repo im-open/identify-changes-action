@@ -1,7 +1,6 @@
-// https://www.npmjs.com/package/@actions/core
 import * as core from '@actions/core';
 import * as github from '@actions/github';
-import identifyChanges, { buildPatternsFromInputs } from './identify';
+import identifyChanges, { buildGlobsFromInputs } from './identify';
 
 const token = core.getInput('github-token', { required: true });
 core.setSecret(token);
@@ -38,7 +37,7 @@ async function run() {
       : (await octokit.rest.repos.getLatestRelease({ owner, repo })).data.tag_name;
     const reference = referenceInput || github.context.ref;
 
-    const patterns = buildPatternsFromInputs({
+    const patterns = buildGlobsFromInputs({
       optionsInput,
       patternInput,
       excludePatternInput,

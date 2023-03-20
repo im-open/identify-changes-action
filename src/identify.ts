@@ -1,6 +1,8 @@
 import * as core from '@actions/core';
 import * as github from '@actions/github';
-import Patterns, { PatternOptions, PatternsBuilder } from './Patterns';
+import GlobMatches from './Globs/GlobMatches';
+import { GlobExpressionOptions, GlobBuilder } from './Globs/GlobsBuilder';
+import { Filename, GlobExpression } from './globals';
 
 export const EXPRESSION_ID = '__expression';
 export const UNTYPED_PATTERN_ID = '__untypedPattern';
@@ -21,30 +23,34 @@ type PatternInputs = {
   optionsInput: string;
 };
 
-export function buildPatternsFromInputs({
+export function buildGlobsFromInputs({
   expressionInput,
   typedPatternsInput,
   patternInput,
   excludePatternInput,
   excludeExpressionInput,
   optionsInput
-}: PatternInputs): Patterns {
-  const options: PatternOptions = optionsInput
-    ? (JSON.parse(removeAllLineEndings(optionsInput)) as PatternOptions)
-    : ({} as PatternOptions);
+}: PatternInputs): GlobMatches {
+  const globExpressionOptions: GlobExpressionOptions = optionsInput
+    ? (JSON.parse(removeAllLineEndings(optionsInput)) as unknown as GlobExpressionOptions)
+    : ({} as GlobExpressionOptions);
 
-  const typedPatternEntries = Object.entries<string>(
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-argument
-    typedPatternsInput ? JSON.parse(removeAllLineEndings(typedPatternsInput)) : {}
-  ).filter(([, pattern]) => pattern.trim() && pattern.toLowerCase() !== DEFAULT_RESULT_PROP_NAME);
+  const typedPatternEntries = Object.entries<GlobExpression>(
+    typedPatternsInput
+      ? (JSON.parse(removeAllLineEndings(typedPatternsInput)) as Record<string, string>)
+      : ({} as Record<string, string>)
+  ).filter(
+    ([, globExpression]) =>
+      globExpression.trim() && globExpression.toLowerCase() !== DEFAULT_RESULT_PROP_NAME
+  );
 
-  const builder = new PatternsBuilder(options);
+  const builder = new GlobBuilder({ globExpressionOptions });
   builder.includes(typedPatternEntries);
 
   const untypedPatterns = patternInput.filter(patternValue => patternValue?.trim()) ?? [];
 
   if (untypedPatterns.length)
-    builder.includeByValue(
+    builder.includeByGlobExpression(
       UNTYPED_PATTERN_ID,
       untypedPatterns.length > 1 ? `{${untypedPatterns.join(',')}}` : untypedPatterns[0]
     );
@@ -52,7 +58,7 @@ export function buildPatternsFromInputs({
   const excludePatterns = excludePatternInput.filter(patternValue => patternValue?.trim()) ?? [];
 
   if (excludePatterns.length)
-    builder.excludeByValue(
+    builder.excludeByGlobExpression(
       `negate-${UNTYPED_PATTERN_ID}`,
       excludePatterns.length > 1 ? `{${excludePatterns.join(',')}}` : excludePatterns[0]
     );
@@ -61,14 +67,14 @@ export function buildPatternsFromInputs({
     builder.includeByExpression(
       EXPRESSION_ID,
       expressionInput,
-      new RegExp(expressionInput, 'g' + (options.nocase ? 'i' : ''))
+      new RegExp(expressionInput, 'g' + (globExpressionOptions.nocase ? 'i' : ''))
     );
 
   if (excludeExpressionInput.trim()) {
     builder.excludeByExpression(
       `negate${EXPRESSION_ID}`,
       excludeExpressionInput,
-      new RegExp(excludeExpressionInput, 'g' + (options.nocase ? 'i' : ''))
+      new RegExp(excludeExpressionInput, 'g' + (globExpressionOptions.nocase ? 'i' : ''))
     );
   }
 
@@ -76,43 +82,46 @@ export function buildPatternsFromInputs({
 }
 
 export default async function identifyChanges(
-  filenames: Array<string>,
-  patterns: Patterns
+  filenames: Filename[],
+  matchers: GlobMatches
 ): Promise<boolean> {
-  patterns.identify(filenames);
+  matchers.identify(filenames);
 
-  for (const pattern of patterns) {
-    const [id, { value, type, isInclude, hasMatches, matchedFilenames }] = pattern;
+  for (const matcher of matchers) {
+    const [name, { glob, isInclude, hasMatches, matchedFilenames }] = matcher;
 
-    const resolvedId = id.replace('__', '');
+    const sanitizedName = name.replace('__', '');
 
     if (hasMatches) {
       core.info(
-        `Changes identified for [${resolvedId}:${type}] with pattern [${value}] for filename(s):\n${matchedFilenames.join(
-          '\n'
-        )}`
+        `Changes identified for [${sanitizedName}:${glob.type}] with glob [${
+          glob.value
+        }] for filename(s):\n${matchedFilenames.join('\n')}`
       );
     } else {
-      core.info(`No changes identified for [${resolvedId}:${type}] with pattern [${value}]`);
+      core.info(
+        `No changes identified for [${sanitizedName}:${glob.type}] with glob [${glob.value}]`
+      );
     }
+    core.debug(`Glob [${name}]: ${JSON.stringify(matcher)}`);
 
-    core.debug(`Pattern executed [${id}]: ${JSON.stringify(pattern)}`);
-
-    if (!isInclude || excludedIdsAsOutput.includes(id)) continue;
-    core.setOutput(id, hasMatches);
+    if (!isInclude || excludedIdsAsOutput.includes(name)) continue;
+    core.setOutput(name, hasMatches);
   }
 
-  core.debug(`Patterns Matched ${patterns.matches.map(pattern => pattern.value).join(', ')}`);
+  core.debug(
+    `Glob expressions matched ${matchers.matches.map(pattern => pattern.glob.value).join(', ')}`
+  );
 
-  if (!patterns.hasMatches) {
+  if (!matchers.hasMatches) {
     core.warning(`No changes identified`);
     return false;
   }
 
-  if (patterns.matches.length == 1) {
-    const pattern = patterns.firstMatch();
+  if (matchers.matches.length == 1) {
+    const matcher = matchers.firstMatch();
     core.notice(
-      `Changes identified using pattern [${pattern.value}] with matching filename [${pattern.firstMatchedFilename}]`
+      `Changes identified using glob expression [${matcher.glob.value}] with matching filename [${matcher.firstMatchedFilename}]`
     );
     return true;
   }
@@ -125,9 +134,9 @@ export default async function identifyChanges(
         : github.context.action
     )
     .addList(
-      patterns.matches.map(
-        ({ value, hasMatches, firstMatchedFilename }) =>
-          `${value}: ${hasMatches ? firstMatchedFilename : 'no match'}`
+      matchers.matches.map(
+        ({ glob, hasMatches, firstMatchedFilename }) =>
+          `${glob.value}: ${hasMatches ? firstMatchedFilename : 'no match'}`
       )
     )
     .write();

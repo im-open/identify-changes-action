@@ -1,8 +1,8 @@
-import { PatternsBuilder } from './Patterns';
+import { GlobBuilder } from './GlobsBuilder';
 
 test('should not find single file in single pattern', () => {
-  const builder = new PatternsBuilder();
-  builder.includeByValue('testId', './testFolder/**/*.test.js');
+  const builder = new GlobBuilder();
+  builder.includeByGlobExpression('testId', './testFolder/**/*.test.js');
 
   const patterns = builder.build();
   patterns.identify(['./testFolder/something.test.ts']);
@@ -17,8 +17,8 @@ test('should not find single file in single pattern', () => {
 });
 
 test('should find single file in single pattern', () => {
-  const builder = new PatternsBuilder();
-  builder.includeByValue('testId', './testFolder/**/*.test.js');
+  const builder = new GlobBuilder();
+  builder.includeByGlobExpression('testId', './testFolder/**/*.test.js');
 
   const patterns = builder.build();
   patterns.identify(['./testFolder/something.test.js']);
@@ -33,8 +33,8 @@ test('should find single file in single pattern', () => {
 });
 
 test('should find file in single pattern from list of files', () => {
-  const builder = new PatternsBuilder();
-  builder.includeByValue('testId', './testFolder/**/*.test.js');
+  const builder = new GlobBuilder();
+  builder.includeByGlobExpression('testId', './testFolder/**/*.test.js');
 
   const patterns = builder.build();
   patterns.identify(['./testFolder/something.test.js', './testFolder/abc/another.test.wrong']);
@@ -50,8 +50,8 @@ test('should find file in single pattern from list of files', () => {
 });
 
 test('should find files in single pattern from list of files', () => {
-  const builder = new PatternsBuilder();
-  builder.includeByValue('testId', './testFolder/**/*.test.js');
+  const builder = new GlobBuilder();
+  builder.includeByGlobExpression('testId', './testFolder/**/*.test.js');
 
   const patterns = builder.build();
   patterns.identify(['./testFolder/something.test.js', './testFolder/abc/another.test.js']);
@@ -71,9 +71,9 @@ test('should find files in single pattern from list of files', () => {
 });
 
 test('should find files in patterns from list of files', () => {
-  const builder = new PatternsBuilder();
-  builder.includeByValue('testId1', './testFolder1/**/*.test.js');
-  builder.includeByValue('testId2', './testFolder2/**/*.test.js');
+  const builder = new GlobBuilder();
+  builder.includeByGlobExpression('testId1', './testFolder1/**/*.test.js');
+  builder.includeByGlobExpression('testId2', './testFolder2/**/*.test.js');
 
   const patterns = builder.build();
   patterns.identify([
@@ -100,10 +100,10 @@ test('should find files in patterns from list of files', () => {
 });
 
 test('should find files in patterns from list of files but not others', () => {
-  const builder = new PatternsBuilder();
-  builder.includeByValue('testId1', './testFolder1/**/*.test.js');
-  builder.includeByValue('testId2', './testFolder2/**/*.test.js');
-  builder.includeByValue('testId4', './testFolder4/**/*.test.js');
+  const builder = new GlobBuilder();
+  builder.includeByGlobExpression('testId1', './testFolder1/**/*.test.js');
+  builder.includeByGlobExpression('testId2', './testFolder2/**/*.test.js');
+  builder.includeByGlobExpression('testId4', './testFolder4/**/*.test.js');
 
   const patterns = builder.build();
   patterns.identify([
@@ -129,10 +129,10 @@ test('should find files in patterns from list of files but not others', () => {
 });
 
 test('should find files in patterns but exclude others', () => {
-  const builder = new PatternsBuilder();
-  builder.includeByValue('testId1', './testFolder1/**/*.test.js');
-  builder.includeByValue('testId2', './testFolder2/**/*.test.js');
-  builder.excludeByValue('testId4', './**/exclude.test.js');
+  const builder = new GlobBuilder();
+  builder.includeByGlobExpression('testId1', './testFolder1/**/*.test.js');
+  builder.includeByGlobExpression('testId2', './testFolder2/**/*.test.js');
+  builder.excludeByGlobExpression('testId4', './**/exclude.test.js');
 
   const patterns = builder.build();
   patterns.identify([
