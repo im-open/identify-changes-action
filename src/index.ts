@@ -1,6 +1,6 @@
 import * as core from '@actions/core';
 import { context, getOctokit } from '@actions/github';
-import { OUTPUT_RESULT_NAME } from './globals';
+import { isPullRequest, OUTPUT_RESULT_NAME } from './globals';
 import { getAllFiles } from './files';
 import identifyChanges, { buildGlobsFromInputs } from './identify';
 
@@ -15,16 +15,22 @@ const referenceInput = core.getInput('reference');
 const fallBackToWorkflowContext = core.getBooleanInput('fallback-to-workflow-context');
 
 const namedGlobPatternsInput = core.getInput('named-patterns');
-const includeGlobPatternInputs = core.getMultilineInput('patterns');
-const includePatternInputs = core.getMultilineInput('expressions');
-
-const excludeGlobPatternInputs = core.getMultilineInput('exclude-patterns');
-const excludePatternInputs = core.getMultilineInput('exclude-expressions');
-
 const globExpressionOptionsInput = core.getInput('options');
+
+// Note multiline input filters out empty strings and then performs a trim, in that order.
+// https://github.com/actions/toolkit/blob/457303960f03375db6f033e214b9f90d79c3fe5c/packages/core/src/core.ts#L148
+const includeGlobPatternInputs = core.getMultilineInput('patterns', { trimWhitespace: true });
+const includePatternInputs = core.getMultilineInput('expressions', { trimWhitespace: true });
+const excludeGlobPatternInputs = core.getMultilineInput('exclude-patterns', {
+  trimWhitespace: true
+});
+const excludePatternInputs = core.getMultilineInput('exclude-expressions', {
+  trimWhitespace: true
+});
 
 // ------------
 
+let foundChanges = false;
 async function run() {
   if (
     !includePatternInputs.length &&
@@ -37,34 +43,41 @@ async function run() {
     return;
   }
 
+  const reference = referenceInput || (fallBackToWorkflowContext ? context.ref : undefined);
+  if (!reference && !isPullRequest) {
+    core.setFailed(
+      "Reference [release, tag, branch or sha] is required when parsing work items not from a PR or when 'fallback-to-workflow-context' is disabled"
+    );
+    return;
+  }
+
   core.setOutput(OUTPUT_RESULT_NAME, false);
 
   const octokit = getOctokit(token);
 
   const patterns = buildGlobsFromInputs({
     globExpressionOptionsInput,
-    includeGlobPatternInputs,
-    excludeGlobPatternInputs,
     namedGlobPatternsInput,
-    includePatternInputs,
-    excludePatternInputs
+    includeGlobPatternInputs: includeGlobPatternInputs.filter(Boolean),
+    excludeGlobPatternInputs: excludeGlobPatternInputs.filter(Boolean),
+    includePatternInputs: includePatternInputs.filter(Boolean),
+    excludePatternInputs: excludePatternInputs.filter(Boolean)
   });
 
-  const reference = referenceInput || (fallBackToWorkflowContext ? context.ref : undefined);
   const filenames = await getAllFiles(octokit, reference);
-
   if (!filenames.length) {
     core.warning('No files changed!', { title: context.action });
     return;
   }
-  console.info('Filenames changed', JSON.stringify(filenames, undefined, 2));
-
-  const foundChanges = await identifyChanges(filenames, patterns);
-  core.setOutput(OUTPUT_RESULT_NAME, foundChanges);
+  console.info('Files changed', JSON.stringify(filenames, undefined, 2));
+  foundChanges = await identifyChanges(filenames, patterns);
 }
 
-run().catch((error: Error) => {
-  core.setOutput(OUTPUT_RESULT_NAME, false);
-  core.setFailed(error.message);
-  throw error;
-});
+run()
+  .catch((error: Error) => {
+    core.setFailed(error.message);
+    throw error;
+  })
+  .finally(() => {
+    core.setOutput(OUTPUT_RESULT_NAME, foundChanges);
+  });

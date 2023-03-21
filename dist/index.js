@@ -8128,7 +8128,7 @@ function getLatestReleaseReference(octokit) {
     const repoFullName = `${import_github2.context.repo.owner}/${import_github2.context.repo.repo}`;
     try {
       const { data: release } = yield octokit.rest.repos.getLatestRelease(import_github2.context.repo);
-      return GitReference.Tag(`${REFS_TAGS}${release.tag_name}`);
+      return GitReference.Tag(release.tag_name);
     } catch (e) {
       if (e.status === 404) {
         core.debug(`No latest release found from [${repoFullName}]`);
@@ -8289,6 +8289,16 @@ function getFilesFromBasehead(octokit, headLog, baseLog) {
 }
 
 // src/References/reference-utils.ts
+function validatePullRequest(octokit, pullNumber) {
+  return __async(this, null, function* () {
+    if (!pullNumber)
+      return null;
+    const pullRequest = yield getPullRequest(octokit, pullNumber);
+    if (!pullRequest)
+      return null;
+    return GitReference.PullRequest(pullNumber, pullRequest.head.ref).validate(pullRequest.head.sha);
+  });
+}
 function validateReference(octokit, raw, force = false) {
   return __async(this, null, function* () {
     if (!raw)
@@ -8299,33 +8309,38 @@ function validateReference(octokit, raw, force = false) {
     }
     console.info(`Attempting to identify reference [${raw}]...`);
     core2.debug(`Validating reference ${JSON.stringify(reference, void 0, 2)}`);
+    const prReference = reference instanceof PullRequestReference ? yield validatePullRequest(octokit, reference.pullNumber) : void 0;
+    if (prReference instanceof PullRequestReference) {
+      console.info(
+        `Reference verified as PR #${prReference.pullNumber} with branch [${prReference.short}]!`
+      );
+      return prReference;
+    }
     const tagReference = reference.isUnknown || reference.isTag ? yield getTagReference(octokit, reference.short) : void 0;
-    if (tagReference) {
-      console.info("Reference identified as tag!");
+    if (tagReference == null ? void 0 : tagReference.isTag) {
+      console.info("Reference verified as tag!");
       return tagReference;
     }
     console.info("Not identified as tag, attempting lookup as branch...");
     const branchReference = reference.isUnknown || reference.isBranch ? yield getBranchReference(octokit, reference.short) : void 0;
-    if (branchReference) {
-      console.info("Reference identified as branch!");
-      return branchReference;
-    }
-    const possiblePullRequest = reference instanceof PullRequestReference || reference.isBranch || reference.isUnknown;
-    const pullNumber = parsePullNumberFromShortReference(reference.short);
-    const pullRequest = possiblePullRequest && pullNumber ? yield getPullRequest(octokit, pullNumber) : void 0;
-    if (pullRequest && pullNumber) {
-      const prReference = GitReference.PullRequest(pullNumber, pullRequest.head.ref).validate(
-        pullRequest.head.sha
+    const pullNumber = (branchReference == null ? void 0 : branchReference.isBranch) || reference.isUnknown ? parsePullNumberFromShortReference(reference.short) : void 0;
+    const prReferenceFromBranch = pullNumber ? yield validatePullRequest(octokit, pullNumber) : void 0;
+    if (prReferenceFromBranch instanceof PullRequestReference) {
+      console.info(
+        `Reference verified as PR #${prReferenceFromBranch.pullNumber} with branch [${prReferenceFromBranch.short}]!`
       );
-      console.info("Reference identified as PR branch!");
-      return prReference;
+      return prReferenceFromBranch;
+    }
+    if (branchReference == null ? void 0 : branchReference.isBranch) {
+      console.info("Reference verified as branch!");
+      return branchReference;
     }
     console.info("Not identified as branch, attempting lookup as a sha...");
     if (!(yield hasCommit(octokit, reference.short))) {
       console.warn("Unable to identify reference!");
       return GitReference.Unknown(reference.short);
     }
-    console.info("Reference identified as a sha!");
+    console.info("Reference verified as a sha!");
     return GitReference.Sha(reference.short);
   });
 }
@@ -8384,14 +8399,12 @@ var fallbackToLatestIfDefault = core3.getBooleanInput("fallback-base-reference-i
 function reduceFiles(files) {
   return files.filter((file) => file.status != "unchanged").map(({ filename }) => filename);
 }
-function getFilesFromPullRequest(octokit, pullRequest) {
+function getFilesFromPullRequest(octokit, pullNumber, title) {
   return __async(this, null, function* () {
-    if (!pullRequest)
-      throw new TypeError("Missing pull request payload");
-    const { title, number, changed_files } = pullRequest;
-    core3.debug(`PR #${number} changed files [${changed_files}]`);
-    const files = yield getPRFiles(octokit, number);
-    console.info(`Found ${files.length} files in PR #${number} [${title}]`);
+    if (!pullNumber)
+      throw new TypeError("Missing pull request number");
+    const files = yield getPRFiles(octokit, pullNumber);
+    console.info(`Found ${files.length} files in PR #${pullNumber}${title ? ` [${title}]` : ""}`);
     core3.debug(JSON.stringify(files, void 0, 2));
     return reduceFiles(files);
   });
@@ -8442,7 +8455,8 @@ function getFilesFromCommits(octokit, reference) {
 function getAllFiles(octokit, referenceRaw) {
   return __async(this, null, function* () {
     if (!referenceRaw && isPullRequest) {
-      return yield getFilesFromPullRequest(octokit, import_github3.context.payload.pull_request);
+      const { number, title } = import_github3.context.payload.pull_request;
+      return yield getFilesFromPullRequest(octokit, number, title);
     }
     if (!referenceRaw) {
       throw new Error("No reference of which to identify changed files");
@@ -8455,13 +8469,12 @@ function getAllFiles(octokit, referenceRaw) {
       return [];
     core3.debug(`Validated reference ${JSON.stringify(reference, void 0, 2)}`);
     if (reference instanceof PullRequestReference) {
-      const pullRequest2 = yield getPullRequest(octokit, reference.pullNumber);
-      return yield getFilesFromPullRequest(octokit, pullRequest2);
+      return yield getFilesFromPullRequest(octokit, reference.pullNumber);
     }
     const pullRequest = reference.isValidated ? yield getPullRequestFromSha(octokit, reference) : void 0;
     if (pullRequest) {
       console.info("Associated PR found!");
-      return yield getFilesFromPullRequest(octokit, pullRequest);
+      return yield getFilesFromPullRequest(octokit, pullRequest.number, pullRequest.title);
     }
     console.info("No associated PR found!");
     console.info("Attempting to identify files using base reference...");
@@ -8501,7 +8514,7 @@ var TaggedExpression = class {
 };
 var Glob = class extends TaggedExpression {
   constructor(globPattern, expression, type = "include" /* include */) {
-    if (!globPattern)
+    if (!(globPattern == null ? void 0 : globPattern.trim()))
       throw new TypeError("glob pattern cannot be empty");
     super(expression, type);
     this.pattern = globPattern == null ? void 0 : globPattern.trim();
@@ -9802,15 +9815,15 @@ var ReservedMatcherName = /* @__PURE__ */ ((ReservedMatcherName2) => {
   ReservedMatcherName2["negatedUnnamed"] = "negated-unnamed-glob";
   return ReservedMatcherName2;
 })(ReservedMatcherName || {});
-var excludeNamesAsOutput = Object.values(ReservedMatcherName);
+var reservedMatcherNames = Object.values(ReservedMatcherName);
 function removeAllLineEndings(json) {
   return json.replaceAll(/\r?\n|\r/g, "");
 }
 function buildGlobsFromInputs({
+  globExpressionOptionsInput: globExpressionOptionsInput2,
   namedGlobPatternsInput: namedGlobPatternsInput2,
   includeGlobPatternInputs: includeGlobPatternInputs2,
   excludeGlobPatternInputs: excludeGlobPatternInputs2,
-  globExpressionOptionsInput: globExpressionOptionsInput2,
   includePatternInputs: includePatternInputs2,
   excludePatternInputs: excludePatternInputs2
 }) {
@@ -9820,7 +9833,7 @@ function buildGlobsFromInputs({
   const namedGlobPatternEntries = Object.entries(
     namedGlobPatternsInput2 ? JSON.parse(removeAllLineEndings(namedGlobPatternsInput2)) : {}
   ).filter(
-    ([, globPattern]) => globPattern.trim() && globPattern.toLowerCase() !== OUTPUT_RESULT_NAME
+    ([, globPattern]) => globPattern.trim() && ![...reservedMatcherNames, OUTPUT_RESULT_NAME].includes(globPattern.toLowerCase())
   );
   const builder = new GlobBuilder({ globExpressionOptions }).includeGlobPatternByEntries(namedGlobPatternEntries).includeGlobPatterns("unnamed-glob" /* unnamed */, includeGlobPatternInputs2.filter(Boolean)).excludeGlobPatterns(
     "negated-unnamed-glob" /* negatedUnnamed */,
@@ -9847,7 +9860,7 @@ ${matchedFilenames.join("\n")}`
           `No changes identified for [${name}:${taggedExp.type}] with glob [${taggedExp.value}]`
         );
       }
-      if (!isInclude || excludeNamesAsOutput.some((x) => name.toLowerCase().startsWith(x)))
+      if (!isInclude || reservedMatcherNames.some((x) => name.toLowerCase().startsWith(x)))
         continue;
       core4.setOutput(name, hasMatches);
     }
@@ -9881,42 +9894,53 @@ core5.setSecret(token);
 var referenceInput = core5.getInput("reference");
 var fallBackToWorkflowContext = core5.getBooleanInput("fallback-to-workflow-context");
 var namedGlobPatternsInput = core5.getInput("named-patterns");
-var includeGlobPatternInputs = core5.getMultilineInput("patterns");
-var includePatternInputs = core5.getMultilineInput("expressions");
-var excludeGlobPatternInputs = core5.getMultilineInput("exclude-patterns");
-var excludePatternInputs = core5.getMultilineInput("exclude-expressions");
 var globExpressionOptionsInput = core5.getInput("options");
+var includeGlobPatternInputs = core5.getMultilineInput("patterns", { trimWhitespace: true });
+var includePatternInputs = core5.getMultilineInput("expressions", { trimWhitespace: true });
+var excludeGlobPatternInputs = core5.getMultilineInput("exclude-patterns", {
+  trimWhitespace: true
+});
+var excludePatternInputs = core5.getMultilineInput("exclude-expressions", {
+  trimWhitespace: true
+});
+var foundChanges = false;
 function run() {
   return __async(this, null, function* () {
     if (!includePatternInputs.length && !includeGlobPatternInputs.length && !namedGlobPatternsInput.length && !excludeGlobPatternInputs.length && !excludePatternInputs.length) {
       core5.setFailed("A glob expression or regular expression is required");
       return;
     }
+    const reference = referenceInput || (fallBackToWorkflowContext ? import_github5.context.ref : void 0);
+    if (!reference && !isPullRequest) {
+      core5.setFailed(
+        "Reference [release, tag, branch or sha] is required when parsing work items not from a PR or when 'fallback-to-workflow-context' is disabled"
+      );
+      return;
+    }
     core5.setOutput(OUTPUT_RESULT_NAME, false);
     const octokit = (0, import_github5.getOctokit)(token);
     const patterns = buildGlobsFromInputs({
       globExpressionOptionsInput,
-      includeGlobPatternInputs,
-      excludeGlobPatternInputs,
       namedGlobPatternsInput,
-      includePatternInputs,
-      excludePatternInputs
+      includeGlobPatternInputs: includeGlobPatternInputs.filter(Boolean),
+      excludeGlobPatternInputs: excludeGlobPatternInputs.filter(Boolean),
+      includePatternInputs: includePatternInputs.filter(Boolean),
+      excludePatternInputs: excludePatternInputs.filter(Boolean)
     });
-    const reference = referenceInput || (fallBackToWorkflowContext ? import_github5.context.ref : void 0);
     const filenames = yield getAllFiles(octokit, reference);
     if (!filenames.length) {
       core5.warning("No files changed!", { title: import_github5.context.action });
       return;
     }
-    console.info("Filenames changed", JSON.stringify(filenames, void 0, 2));
-    const foundChanges = yield identifyChanges(filenames, patterns);
-    core5.setOutput(OUTPUT_RESULT_NAME, foundChanges);
+    console.info("Files changed", JSON.stringify(filenames, void 0, 2));
+    foundChanges = yield identifyChanges(filenames, patterns);
   });
 }
 run().catch((error) => {
-  core5.setOutput(OUTPUT_RESULT_NAME, false);
   core5.setFailed(error.message);
   throw error;
+}).finally(() => {
+  core5.setOutput(OUTPUT_RESULT_NAME, foundChanges);
 });
 /*! Bundled license information:
 

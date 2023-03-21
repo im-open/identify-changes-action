@@ -45,7 +45,7 @@ export class Glob extends TaggedExpression {
     expression: RegExp,
     type: ExpressionType = ExpressionType.include
   ) {
-    if (!globPattern) throw new TypeError('glob pattern cannot be empty');
+    if (!globPattern?.trim()) throw new TypeError('glob pattern cannot be empty');
     super(expression, type);
     this.pattern = globPattern?.trim();
   }

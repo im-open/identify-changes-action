@@ -10,8 +10,7 @@ enum ReservedMatcherName {
   negatedExpression = 'negated-unnamed-expression',
   negatedUnnamed = 'negated-unnamed-glob'
 }
-
-const excludeNamesAsOutput = Object.values(ReservedMatcherName);
+const reservedMatcherNames = Object.values(ReservedMatcherName);
 
 function removeAllLineEndings(json: string) {
   return json.replaceAll(/\r?\n|\r/g, '');
@@ -28,10 +27,10 @@ type PatternInputs = {
 
 // TODO:Move into index
 export function buildGlobsFromInputs({
+  globExpressionOptionsInput,
   namedGlobPatternsInput,
   includeGlobPatternInputs,
   excludeGlobPatternInputs,
-  globExpressionOptionsInput,
   includePatternInputs,
   excludePatternInputs
 }: PatternInputs): GlobMatches {
@@ -46,7 +45,9 @@ export function buildGlobsFromInputs({
       ? (JSON.parse(removeAllLineEndings(namedGlobPatternsInput)) as Record<string, string>)
       : ({} as Record<string, string>)
   ).filter(
-    ([, globPattern]) => globPattern.trim() && globPattern.toLowerCase() !== OUTPUT_RESULT_NAME
+    ([, globPattern]) =>
+      globPattern.trim() &&
+      ![...reservedMatcherNames, OUTPUT_RESULT_NAME].includes(globPattern.toLowerCase())
   );
 
   const builder = new GlobBuilder({ globExpressionOptions })
@@ -87,7 +88,7 @@ export default async function identifyChanges(
       );
     }
 
-    if (!isInclude || excludeNamesAsOutput.some(x => name.toLowerCase().startsWith(x))) continue;
+    if (!isInclude || reservedMatcherNames.some(x => name.toLowerCase().startsWith(x))) continue;
     core.setOutput(name, hasMatches);
   }
 

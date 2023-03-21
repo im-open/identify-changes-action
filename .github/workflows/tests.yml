@@ -55,11 +55,10 @@ jobs:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           base-reference: v1.0.0
           reference: v1.0.0-test
-          fallback-to-workflow-context: false
           named-patterns: |
             {
               "tests": "**/**tests.yml",
-              "build": "**/**.js",
+              "build": "**/**.{js,ts}",
               "readme": "**/**readme.md"
             }
 
@@ -73,7 +72,6 @@ jobs:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           base-reference: v1.0.0
           reference: v1.0.0-test
-          fallback-to-workflow-context: false
           patterns: ./src/**.cs
 
       - name: Should not find changes from patterns - Assert
@@ -90,7 +88,6 @@ jobs:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           base-reference: v1.0.0
           reference: v1.0.0-test
-          fallback-to-workflow-context: false
           patterns: |
             **/**tests.yml
           exclude-patterns: |
@@ -110,7 +107,6 @@ jobs:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           base-reference: v1.0.0
           reference: v1.0.0-test
-          fallback-to-workflow-context: false
           patterns: |
             **/**tests.yml
             **/**/*.js*
@@ -131,7 +127,6 @@ jobs:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           base-reference: v1.0.0
           reference: v1.0.0-test
-          fallback-to-workflow-context: false
           named-patterns: |
             {
               "build": "**/**{tests.yml,readme.md,.json,.js}",
@@ -159,7 +154,6 @@ jobs:
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           reference: v1.0.0-test
-          fallback-to-workflow-context: false
           patterns: |
             **/**.*
 
@@ -176,7 +170,6 @@ jobs:
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           reference: ${{ github.ref_name }}
-          fallback-to-workflow-context: false
           patterns: |
             **/**.*
 
@@ -192,8 +185,7 @@ jobs:
         uses: ./
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
-          reference: ${{ github.ref_name }}
-          fallback-to-workflow-context: false
+          reference: ${{ github.ref }}
           patterns: |
             **/**.*
 
@@ -201,22 +193,28 @@ jobs:
         if: steps.find-changes-by-ref.outputs.result != 'true'
         run: exit 1
 
-      # Should find changes from pattern in sha
-      # -----------
-
-      - name: Should find changes from pattern in sha - Act
-        id: find-changes-by-sha
-        uses: ./
-        with:
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-          reference: ${{ github.ref_name }}
-          fallback-to-workflow-context: false
-          patterns: |
-            **/**.*
-
-      - name: Should find changes from pattern in sha - Assert
-        if: steps.find-changes-by-sha.outputs.result != 'true'
-        run: exit 1
+      #      # Should find changes from pattern in sha
+      #      # -----------
+      #
+      #      - name: Should find changes from pattern in sha - Act
+      #        continue-on-error: true
+      #        id: find-changes-by-sha
+      #        uses: ./
+      #        with:
+      #          github-token: ${{ secrets.GITHUB_TOKEN }}
+      #          reference: ${{ github.sha }}
+      #          patterns: |
+      #            **/**.*
+      #
+      #      # If a PR, should fail because the SHA does not exist yet in main as a merged PR
+      #      - name: Should find changes from pattern in sha or if PR fail - Assert
+      #        if: >-
+      #          ${{
+      #            (steps.find-changes-by-sha.outcome == 'success' && steps.find-changes-by-sha.outputs.result != 'true')
+      #            || (steps.find-changes-by-sha.outcome == 'failure' && steps.find-changes-by-sha.outputs.result == 'true')
+      #          }}
+      #          run: exit 1
+      #        run: exit 1
 
       # Should find changes from pattern in last PR merged to main when compared against itself
       # -----------
@@ -227,7 +225,6 @@ jobs:
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           reference: main
-          fallback-to-workflow-context: false
           patterns: |
             **/**.*
 

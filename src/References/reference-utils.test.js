@@ -1,5 +1,5 @@
 import { resolveLatestReleaseReference, validateReference } from './reference-utils';
-import GitReference, { ReferenceType } from './Reference';
+import GitReference, { ReferenceType, PullRequestReference } from './Reference';
 
 let getReleaseTag = {};
 let getRef = {};
@@ -76,6 +76,62 @@ it('Should not find reference and validate', async () => {
   expect(reference.type).toBe(ReferenceType.unknown);
   expect(reference.isValidated).toBeFalsy();
   expect(reference.value).toBe('1111111');
+});
+
+it('Should validate PR ref', async () => {
+  const reference = await validateReference(
+    {
+      rest: {
+        ...octokit.rest,
+        pulls: {
+          get: ({ pull_number }) => ({
+            data: {
+              head: {
+                sha: '12345',
+                ref: 'refs/pull/69/merge'
+              },
+              pull_number
+            }
+          })
+        }
+      }
+    },
+    'refs/pull/69/merge',
+    true
+  );
+
+  expect(reference.sha).toBe('12345');
+  expect(reference).toBeInstanceOf(PullRequestReference);
+});
+
+it('Should validate PR branch', async () => {
+  getRef.lookup = 'heads/69/merge';
+  getRef.ref = 'refs/heads/branch-name-for-pr';
+  getRef.sha = '12345';
+
+  const reference = await validateReference(
+    {
+      rest: {
+        ...octokit.rest,
+        pulls: {
+          get: ({ pull_number }) => ({
+            data: {
+              head: {
+                sha: '12345',
+                ref: 'refs/pull/69/merge'
+              },
+              pull_number
+            }
+          })
+        }
+      }
+    },
+    '69/merge',
+    true
+  );
+
+  expect(reference.sha).toBe('12345');
+  expect(reference).toBeInstanceOf(PullRequestReference);
 });
 
 it('Should validate sha reference', async () => {

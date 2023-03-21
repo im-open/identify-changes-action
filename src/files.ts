@@ -6,7 +6,6 @@ import { resolveLatestReleaseReference, validateReference } from './References/r
 import {
   getFilesFromBasehead,
   getPRFiles,
-  getPullRequest,
   getPullRequestFromSha,
   IFile,
   Octokit
@@ -33,15 +32,13 @@ function reduceFiles(files: IFile[]) {
 // https://docs.github.com/en/webhooks-and-events/webhooks/webhook-events-and-payloads#pull_request
 async function getFilesFromPullRequest(
   octokit: Octokit,
-  pullRequest: PullRequest
+  pullNumber: number,
+  title?: string
 ): Promise<Filename[]> {
-  if (!pullRequest) throw new TypeError('Missing pull request payload');
+  if (!pullNumber) throw new TypeError('Missing pull request number');
 
-  const { title, number, changed_files } = pullRequest;
-  core.debug(`PR #${number} changed files [${changed_files}]`);
-
-  const files = await getPRFiles(octokit, number);
-  console.info(`Found ${files.length} files in PR #${number} [${title}]`);
+  const files = await getPRFiles(octokit, pullNumber);
+  console.info(`Found ${files.length} files in PR #${pullNumber}${title ? ` [${title}]` : ''}`);
   core.debug(JSON.stringify(files, undefined, 2));
 
   return reduceFiles(files);
@@ -99,7 +96,8 @@ async function getFilesFromCommits(octokit: Octokit, reference: GitReference): P
 
 export async function getAllFiles(octokit: Octokit, referenceRaw?: string): Promise<Filename[]> {
   if (!referenceRaw && isPullRequest) {
-    return await getFilesFromPullRequest(octokit, context.payload.pull_request as PullRequest);
+    const { number, title } = context.payload.pull_request as PullRequest;
+    return await getFilesFromPullRequest(octokit, number, title);
   }
 
   if (!referenceRaw) {
@@ -115,8 +113,7 @@ export async function getAllFiles(octokit: Octokit, referenceRaw?: string): Prom
   core.debug(`Validated reference ${JSON.stringify(reference, undefined, 2)}`);
 
   if (reference instanceof PullRequestReference) {
-    const pullRequest = await getPullRequest(octokit, reference.pullNumber);
-    return await getFilesFromPullRequest(octokit, pullRequest as NonNullable<PullRequest>);
+    return await getFilesFromPullRequest(octokit, reference.pullNumber);
   }
 
   const pullRequest = reference.isValidated
@@ -125,7 +122,7 @@ export async function getAllFiles(octokit: Octokit, referenceRaw?: string): Prom
 
   if (pullRequest) {
     console.info('Associated PR found!');
-    return await getFilesFromPullRequest(octokit, pullRequest);
+    return await getFilesFromPullRequest(octokit, pullRequest.number, pullRequest.title);
   }
 
   console.info('No associated PR found!');

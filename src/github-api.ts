@@ -3,7 +3,6 @@ import { context } from '@actions/github';
 import { RequestError } from '@octokit/types';
 import { GitHub } from '@actions/github/lib/utils';
 import { PullRequest } from '@octokit/webhooks-definitions/schema';
-import { REFS_TAGS } from './globals';
 import GitReference from './References/Reference';
 
 export type Octokit = InstanceType<typeof GitHub>;
@@ -90,7 +89,7 @@ export async function getLatestReleaseReference(octokit: Octokit): Promise<GitRe
 
   try {
     const { data: release } = await octokit.rest.repos.getLatestRelease(context.repo);
-    return GitReference.Tag(`${REFS_TAGS}${release.tag_name}`);
+    return GitReference.Tag(release.tag_name);
   } catch (e) {
     if ((e as RequestError).status === 404) {
       core.debug(`No latest release found from [${repoFullName}]`);
