@@ -1,29 +1,29 @@
 name: Identify file changes
 author: Brady Clifford
-description: Determines changes based on patterns or expressions against file blobs
+description: Determines changes based on glob or regular expressions against changes files
 
 inputs:
   github-token:
     required: true
     description: Token required to compare and identify changes against GitHub repo
 
-  expression:
-    description: If there are any changes with this regular expression in any path
-    required: false
-
-  pattern:
-    description: Identify changes with these defined blob matching patterns
-    required: false
-
   patterns:
-    description: Identify changes with these defined blob matching patterns outputting individual results
+    description: Identify changes with defined glob expressions
     required: false
 
-  exclude-pattern:
-    description: Exclude any changes from blob matching patterns
+  named-patterns:
+    description: Identify changes with defined glob expressions outputting named results
     required: false
 
-  exclude-expression:
+  expressions:
+    description: If there are any changes in a file path compared to regular expressions
+    required: false
+
+  exclude-patterns:
+    description: Exclude any changes from glob expressions
+    required: false
+
+  exclude-expressions:
     description: Exclude any changes from this regular expression
     required: false
 
@@ -35,7 +35,7 @@ inputs:
         "dot": true,
         "nocase": true,
         "matchBase": true,
-        "patrial": true,
+        "partial": true,
         "debug": false
       }
 

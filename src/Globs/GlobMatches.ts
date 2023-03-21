@@ -1,25 +1,25 @@
-import Glob from './Glob';
+import TaggedExpression from './TaggedExpression';
 import { Filename } from '../globals';
 
 export type GlobMatcherEntry = [name: string, matcher: GlobMatcher];
 
 export class GlobMatcher {
-  readonly glob: Glob;
+  readonly tagged: TaggedExpression;
   readonly #matchedFilenames: string[];
 
   #hasIdentified = false;
   #hasMatches = false;
 
-  constructor(glob: Glob) {
-    if (!glob) throw new TypeError('glob cannot be empty');
-    this.glob = glob;
+  constructor(expression: TaggedExpression) {
+    if (!expression) throw new TypeError('tagged expression cannot be empty');
+    this.tagged = expression;
     this.#matchedFilenames = [];
   }
 
   protected isMatch(filename?: Filename): boolean {
     const resolvedFilename = filename?.trim();
     if (!resolvedFilename) return false;
-    return resolvedFilename.match(this.glob.expression) !== null;
+    return resolvedFilename.match(this.tagged.expression) !== null;
   }
 
   identify(filenames: Filename[]): boolean {
@@ -35,7 +35,7 @@ export class GlobMatcher {
   }
 
   get isInclude() {
-    return this.glob.isInclude;
+    return this.tagged.isInclude;
   }
 
   get hasMatches() {
@@ -54,12 +54,12 @@ export class GlobMatcher {
   }
 
   toString() {
-    return `${this.glob.toString()} ${this.#matchedFilenames.length}`;
+    return `${this.tagged.toString()} ${this.#matchedFilenames.length}`;
   }
 
   toJSON() {
     return {
-      ...this.glob.toJSON(),
+      ...this.tagged.toJSON(),
       matchFound: this.hasMatches,
       matchedFilenames: this.#matchedFilenames
     };
@@ -72,7 +72,7 @@ export default class GlobMatches implements Iterable<GlobMatcherEntry> {
   #hasMatches = false;
 
   constructor(matchers: GlobMatcherEntry[]) {
-    if (!matchers?.every(([name, glob]) => name && glob instanceof GlobMatcher))
+    if (!matchers?.every(([name, matcher]) => name && matcher instanceof GlobMatcher))
       throw new TypeError('matchers cannot be empty or have empty values');
 
     this.#matcherEntries = matchers;
@@ -88,15 +88,15 @@ export default class GlobMatches implements Iterable<GlobMatcherEntry> {
 
   get matchers() {
     return this.#matcherEntries.map(([, matcher]) => {
-      const { glob, hasMatches, firstMatchedFilename } = matcher;
-      return { glob, hasMatches, firstMatchedFilename };
+      const { tagged, hasMatches, firstMatchedFilename } = matcher;
+      return { tagged, hasMatches, firstMatchedFilename };
     });
   }
 
   firstMatch(): GlobMatcher {
     if (!this.#hasIdentified) throw new TypeError('Must first identify matches');
-    const [glob] = this.matches;
-    return glob;
+    const [matcher] = this.matches;
+    return matcher;
   }
 
   get includes(): GlobMatcher[] {

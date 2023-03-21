@@ -1192,12 +1192,12 @@ var require_lib = __commonJS({
             throw new Error("Client has already been disposed.");
           }
           const parsedUrl = new URL(requestUrl);
-          let info3 = this._prepareRequest(verb, parsedUrl, headers);
+          let info = this._prepareRequest(verb, parsedUrl, headers);
           const maxTries = this._allowRetries && RetryableHttpVerbs.includes(verb) ? this._maxRetries + 1 : 1;
           let numTries = 0;
           let response;
           do {
-            response = yield this.requestRaw(info3, data);
+            response = yield this.requestRaw(info, data);
             if (response && response.message && response.message.statusCode === HttpCodes.Unauthorized) {
               let authenticationHandler;
               for (const handler of this.handlers) {
@@ -1207,7 +1207,7 @@ var require_lib = __commonJS({
                 }
               }
               if (authenticationHandler) {
-                return authenticationHandler.handleAuthentication(this, info3, data);
+                return authenticationHandler.handleAuthentication(this, info, data);
               } else {
                 return response;
               }
@@ -1230,8 +1230,8 @@ var require_lib = __commonJS({
                   }
                 }
               }
-              info3 = this._prepareRequest(verb, parsedRedirectUrl, headers);
-              response = yield this.requestRaw(info3, data);
+              info = this._prepareRequest(verb, parsedRedirectUrl, headers);
+              response = yield this.requestRaw(info, data);
               redirectsRemaining--;
             }
             if (!response.message.statusCode || !HttpResponseRetryCodes.includes(response.message.statusCode)) {
@@ -1260,7 +1260,7 @@ var require_lib = __commonJS({
        * @param info
        * @param data
        */
-      requestRaw(info3, data) {
+      requestRaw(info, data) {
         return __awaiter(this, void 0, void 0, function* () {
           return new Promise((resolve, reject) => {
             function callbackForResult(err, res) {
@@ -1272,7 +1272,7 @@ var require_lib = __commonJS({
                 resolve(res);
               }
             }
-            this.requestRawWithCallback(info3, data, callbackForResult);
+            this.requestRawWithCallback(info, data, callbackForResult);
           });
         });
       }
@@ -1282,12 +1282,12 @@ var require_lib = __commonJS({
        * @param data
        * @param onResult
        */
-      requestRawWithCallback(info3, data, onResult) {
+      requestRawWithCallback(info, data, onResult) {
         if (typeof data === "string") {
-          if (!info3.options.headers) {
-            info3.options.headers = {};
+          if (!info.options.headers) {
+            info.options.headers = {};
           }
-          info3.options.headers["Content-Length"] = Buffer.byteLength(data, "utf8");
+          info.options.headers["Content-Length"] = Buffer.byteLength(data, "utf8");
         }
         let callbackCalled = false;
         function handleResult(err, res) {
@@ -1296,7 +1296,7 @@ var require_lib = __commonJS({
             onResult(err, res);
           }
         }
-        const req = info3.httpModule.request(info3.options, (msg) => {
+        const req = info.httpModule.request(info.options, (msg) => {
           const res = new HttpClientResponse(msg);
           handleResult(void 0, res);
         });
@@ -1308,7 +1308,7 @@ var require_lib = __commonJS({
           if (socket) {
             socket.end();
           }
-          handleResult(new Error(`Request timeout: ${info3.options.path}`));
+          handleResult(new Error(`Request timeout: ${info.options.path}`));
         });
         req.on("error", function(err) {
           handleResult(err);
@@ -1335,27 +1335,27 @@ var require_lib = __commonJS({
         return this._getAgent(parsedUrl);
       }
       _prepareRequest(method, requestUrl, headers) {
-        const info3 = {};
-        info3.parsedUrl = requestUrl;
-        const usingSsl = info3.parsedUrl.protocol === "https:";
-        info3.httpModule = usingSsl ? https : http;
+        const info = {};
+        info.parsedUrl = requestUrl;
+        const usingSsl = info.parsedUrl.protocol === "https:";
+        info.httpModule = usingSsl ? https : http;
         const defaultPort = usingSsl ? 443 : 80;
-        info3.options = {};
-        info3.options.host = info3.parsedUrl.hostname;
-        info3.options.port = info3.parsedUrl.port ? parseInt(info3.parsedUrl.port) : defaultPort;
-        info3.options.path = (info3.parsedUrl.pathname || "") + (info3.parsedUrl.search || "");
-        info3.options.method = method;
-        info3.options.headers = this._mergeHeaders(headers);
+        info.options = {};
+        info.options.host = info.parsedUrl.hostname;
+        info.options.port = info.parsedUrl.port ? parseInt(info.parsedUrl.port) : defaultPort;
+        info.options.path = (info.parsedUrl.pathname || "") + (info.parsedUrl.search || "");
+        info.options.method = method;
+        info.options.headers = this._mergeHeaders(headers);
         if (this.userAgent != null) {
-          info3.options.headers["user-agent"] = this.userAgent;
+          info.options.headers["user-agent"] = this.userAgent;
         }
-        info3.options.agent = this._getAgent(info3.parsedUrl);
+        info.options.agent = this._getAgent(info.parsedUrl);
         if (this.handlers) {
           for (const handler of this.handlers) {
-            handler.prepareRequest(info3.options);
+            handler.prepareRequest(info.options);
           }
         }
-        return info3;
+        return info;
       }
       _mergeHeaders(headers) {
         if (this.requestOptions && this.requestOptions.headers) {
@@ -2191,18 +2191,18 @@ Support boolean input list: \`true | True | TRUE | false | False | FALSE\``);
       command_1.issueCommand("error", utils_1.toCommandProperties(properties), message instanceof Error ? message.toString() : message);
     }
     exports.error = error;
-    function warning4(message, properties = {}) {
+    function warning5(message, properties = {}) {
       command_1.issueCommand("warning", utils_1.toCommandProperties(properties), message instanceof Error ? message.toString() : message);
     }
-    exports.warning = warning4;
+    exports.warning = warning5;
     function notice2(message, properties = {}) {
       command_1.issueCommand("notice", utils_1.toCommandProperties(properties), message instanceof Error ? message.toString() : message);
     }
     exports.notice = notice2;
-    function info3(message) {
+    function info(message) {
       process.stdout.write(message + os.EOL);
     }
-    exports.info = info3;
+    exports.info = info;
     function startGroup(name) {
       command_1.issue("group", name);
     }
@@ -7892,7 +7892,7 @@ var require_brace_expansion = __commonJS({
 
 // src/index.ts
 var core5 = __toESM(require_core());
-var import_github4 = __toESM(require_github());
+var import_github5 = __toESM(require_github());
 
 // src/globals.ts
 var import_github = __toESM(require_github());
@@ -8472,31 +8472,48 @@ function getAllFiles(octokit, referenceRaw) {
 
 // src/identify.ts
 var core4 = __toESM(require_core());
-var github = __toESM(require_github());
+var import_github4 = __toESM(require_github());
 
-// src/Globs/Glob.ts
-var Glob = class {
-  constructor(globPattern, expression, type = "include" /* include */) {
-    if (!globPattern)
-      throw new TypeError("glob pattern cannot be empty");
+// src/Globs/TaggedExpression.ts
+var TaggedExpression = class {
+  constructor(expression, type = "include" /* include */) {
     if (!expression)
       throw new TypeError("expression cannot be empty");
-    this.pattern = globPattern.trim();
+    if (!type)
+      throw new TypeError("type cannot be empty");
     this.expression = expression;
     this.type = type;
+  }
+  get value() {
+    return this.expression.toString();
   }
   get isInclude() {
     return this.type === "include" /* include */;
   }
   toString() {
-    return `${this.pattern} [${this.type}]`;
+    return `${this.expression} [${this.type}]`;
   }
   toJSON() {
     return {
       type: this.type,
-      value: this.pattern,
       expression: this.expression
     };
+  }
+};
+var Glob = class extends TaggedExpression {
+  constructor(globPattern, expression, type = "include" /* include */) {
+    if (!globPattern)
+      throw new TypeError("glob pattern cannot be empty");
+    super(expression, type);
+    this.pattern = globPattern == null ? void 0 : globPattern.trim();
+  }
+  get value() {
+    return this.pattern;
+  }
+  toJSON() {
+    return __spreadProps(__spreadValues({}, super.toJSON()), {
+      pattern: this.pattern
+    });
   }
 };
 
@@ -9550,20 +9567,20 @@ minimatch.unescape = unescape2;
 // src/Globs/GlobMatches.ts
 var _matchedFilenames, _hasIdentified, _hasMatches;
 var GlobMatcher = class {
-  constructor(glob) {
+  constructor(expression) {
     __privateAdd(this, _matchedFilenames, void 0);
     __privateAdd(this, _hasIdentified, false);
     __privateAdd(this, _hasMatches, false);
-    if (!glob)
-      throw new TypeError("glob cannot be empty");
-    this.glob = glob;
+    if (!expression)
+      throw new TypeError("tagged expression cannot be empty");
+    this.tagged = expression;
     __privateSet(this, _matchedFilenames, []);
   }
   isMatch(filename) {
     const resolvedFilename = filename == null ? void 0 : filename.trim();
     if (!resolvedFilename)
       return false;
-    return resolvedFilename.match(this.glob.expression) !== null;
+    return resolvedFilename.match(this.tagged.expression) !== null;
   }
   identify(filenames) {
     for (const filename of filenames.filter(Boolean)) {
@@ -9576,7 +9593,7 @@ var GlobMatcher = class {
     return __privateGet(this, _hasMatches);
   }
   get isInclude() {
-    return this.glob.isInclude;
+    return this.tagged.isInclude;
   }
   get hasMatches() {
     if (!__privateGet(this, _hasIdentified))
@@ -9594,10 +9611,10 @@ var GlobMatcher = class {
     return this.matchedFilenames[0];
   }
   toString() {
-    return `${this.glob.toString()} ${__privateGet(this, _matchedFilenames).length}`;
+    return `${this.tagged.toString()} ${__privateGet(this, _matchedFilenames).length}`;
   }
   toJSON() {
-    return __spreadProps(__spreadValues({}, this.glob.toJSON()), {
+    return __spreadProps(__spreadValues({}, this.tagged.toJSON()), {
       matchFound: this.hasMatches,
       matchedFilenames: __privateGet(this, _matchedFilenames)
     });
@@ -9612,7 +9629,7 @@ var GlobMatches = class {
     __privateAdd(this, _matcherEntries, void 0);
     __privateAdd(this, _hasIdentified2, false);
     __privateAdd(this, _hasMatches2, false);
-    if (!(matchers == null ? void 0 : matchers.every(([name, glob]) => name && glob instanceof GlobMatcher)))
+    if (!(matchers == null ? void 0 : matchers.every(([name, matcher]) => name && matcher instanceof GlobMatcher)))
       throw new TypeError("matchers cannot be empty or have empty values");
     __privateSet(this, _matcherEntries, matchers);
   }
@@ -9624,15 +9641,15 @@ var GlobMatches = class {
   }
   get matchers() {
     return __privateGet(this, _matcherEntries).map(([, matcher]) => {
-      const { glob, hasMatches, firstMatchedFilename } = matcher;
-      return { glob, hasMatches, firstMatchedFilename };
+      const { tagged, hasMatches, firstMatchedFilename } = matcher;
+      return { tagged, hasMatches, firstMatchedFilename };
     });
   }
   firstMatch() {
     if (!__privateGet(this, _hasIdentified2))
       throw new TypeError("Must first identify matches");
-    const [glob] = this.matches;
-    return glob;
+    const [matcher] = this.matches;
+    return matcher;
   }
   get includes() {
     return __privateGet(this, _matcherEntries).filter(([, matcher]) => matcher.isInclude).map(([, matcher]) => matcher);
@@ -9692,56 +9709,83 @@ var DEFAULT_GLOB_EXPRESSION_OPTIONS = {
   matchBase: true,
   partial: true
 };
-var _globs;
+var _taggedEntries;
 var _GlobBuilder = class {
   constructor(options = {}) {
-    __privateAdd(this, _globs, void 0);
+    __privateAdd(this, _taggedEntries, void 0);
     const { globExpressionOptions } = options;
     this.globExpressionOptions = __spreadValues(__spreadValues({}, DEFAULT_GLOB_EXPRESSION_OPTIONS), globExpressionOptions != null ? globExpressionOptions : {});
-    __privateSet(this, _globs, /* @__PURE__ */ new Map());
+    __privateSet(this, _taggedEntries, /* @__PURE__ */ new Map());
   }
   get entries() {
-    return __privateGet(this, _globs).entries();
+    return __privateGet(this, _taggedEntries).entries();
   }
-  add(name, glob) {
+  add(name, tagged) {
     if (!name)
       throw new TypeError("id missing");
-    if (!Glob)
-      throw new TypeError("glob missing");
-    if (__privateGet(this, _globs).has(name))
+    if (!tagged)
+      throw new TypeError("tagged expression missing");
+    if (__privateGet(this, _taggedEntries).has(name))
       throw new TypeError(`name [${name}] already exists`);
-    return __privateGet(this, _globs).set(name, glob);
+    return __privateGet(this, _taggedEntries).set(name, tagged);
   }
-  includeByExpression(name, globPattern, expression) {
-    return this.add(name, new Glob(globPattern, expression, "include" /* include */));
+  includeGlobPatternByEntries(entries) {
+    for (const [name, pattern] of entries) {
+      this.includeBlogPattern(name, pattern);
+    }
+    return this;
   }
-  includeByGlobPattern(name, globPattern) {
-    return this.add(name, _GlobBuilder.for(globPattern, this.globExpressionOptions));
-  }
-  includes(entries) {
-    const resolvedEntries = entries.map(([name, globPattern]) => [
-      name,
-      _GlobBuilder.for(globPattern, this.globExpressionOptions)
-    ]);
-    __privateSet(this, _globs, new Map([...__privateGet(this, _globs), ...resolvedEntries]));
-  }
-  excludeByExpression(name, globPattern, expression) {
-    return this.add(name, new Glob(globPattern, expression, "exclude" /* exclude */));
-  }
-  excludeByGlobPattern(name, globPattern) {
+  includeBlogPattern(name, globPattern) {
     return this.add(
       name,
-      _GlobBuilder.for(globPattern, this.globExpressionOptions, "exclude" /* exclude */)
+      _GlobBuilder.glob(globPattern, "include" /* include */, this.globExpressionOptions)
     );
   }
-  static for(globPattern, options, type = "include" /* include */) {
+  includeGlobPatterns(name, globPatterns) {
+    globPatterns.forEach((pattern, index) => this.includeBlogPattern(`${name}_${index}`, pattern));
+    return this;
+  }
+  excludeGlobPattern(name, globPattern) {
+    return this.add(
+      name,
+      _GlobBuilder.glob(globPattern, "exclude" /* exclude */, this.globExpressionOptions)
+    );
+  }
+  excludeGlobPatterns(name, globPatterns) {
+    globPatterns.forEach((pattern, index) => this.excludeGlobPattern(`${name}_${index}`, pattern));
+    return this;
+  }
+  includePattern(name, pattern) {
+    return this.add(
+      name,
+      _GlobBuilder.expression(pattern, "include" /* include */, this.globExpressionOptions)
+    );
+  }
+  includePatterns(name, patterns) {
+    patterns.forEach((pattern, index) => this.includePattern(`${name}_${index}`, pattern));
+    return this;
+  }
+  excludeExpression(name, pattern) {
+    return this.add(
+      name,
+      _GlobBuilder.expression(pattern, "exclude" /* exclude */, this.globExpressionOptions)
+    );
+  }
+  excludeExpressions(name, patterns) {
+    patterns.forEach((pattern, index) => this.excludeExpression(`${name}_${index}`, pattern));
+    return this;
+  }
+  static expression(pattern, type = "include" /* include */, options) {
+    return new TaggedExpression(new RegExp(pattern, "g" + ((options == null ? void 0 : options.nocase) ? "i" : "")), type);
+  }
+  static glob(globPattern, type = "include" /* include */, options) {
     return new Glob(globPattern, mjs_default.makeRe(globPattern, options), type);
   }
   build() {
-    if (__privateGet(this, _globs).size < 1) {
-      throw new TypeError("Cannot build with no globs included or excluded");
+    if (__privateGet(this, _taggedEntries).size < 1) {
+      throw new TypeError("Cannot build with no missing tagged expressions");
     }
-    const matchers = [...__privateGet(this, _globs)].map(([name, glob]) => [
+    const matchers = [...__privateGet(this, _taggedEntries)].map(([name, glob]) => [
       name,
       new GlobMatcher(glob)
     ]);
@@ -9749,12 +9793,14 @@ var _GlobBuilder = class {
   }
 };
 var GlobBuilder = _GlobBuilder;
-_globs = new WeakMap();
+_taggedEntries = new WeakMap();
 
 // src/identify.ts
 var ReservedMatcherName = /* @__PURE__ */ ((ReservedMatcherName2) => {
-  ReservedMatcherName2["expression"] = "__non-glob-expression";
-  ReservedMatcherName2["untyped"] = "__untyped-expression";
+  ReservedMatcherName2["expression"] = "unnamed-expression";
+  ReservedMatcherName2["unnamed"] = "unnamed-glob";
+  ReservedMatcherName2["negatedExpression"] = "negated-unnamed-expression";
+  ReservedMatcherName2["negatedUnnamed"] = "negated-unnamed-glob";
   return ReservedMatcherName2;
 })(ReservedMatcherName || {});
 var excludeNamesAsOutput = Object.values(ReservedMatcherName);
@@ -9762,90 +9808,69 @@ function removeAllLineEndings(json) {
   return json.replaceAll(/\r?\n|\r/g, "");
 }
 function buildGlobsFromInputs({
-  expressionInput: expressionInput2,
-  typedPatternsInput: typedPatternsInput2,
-  patternInput: patternInput2,
-  excludePatternInput: excludePatternInput2,
-  excludeExpressionInput: excludeExpressionInput2,
-  optionsInput: optionsInput2
+  namedGlobPatternsInput: namedGlobPatternsInput2,
+  includeGlobPatternInputs: includeGlobPatternInputs2,
+  excludeGlobPatternInputs: excludeGlobPatternInputs2,
+  globExpressionOptionsInput: globExpressionOptionsInput2,
+  includePatternInputs: includePatternInputs2,
+  excludePatternInputs: excludePatternInputs2
 }) {
-  var _a, _b;
-  const globExpressionOptions = optionsInput2 ? JSON.parse(removeAllLineEndings(optionsInput2)) : {};
-  const typedPatternEntries = Object.entries(
-    typedPatternsInput2 ? JSON.parse(removeAllLineEndings(typedPatternsInput2)) : {}
+  const globExpressionOptions = globExpressionOptionsInput2 ? JSON.parse(
+    removeAllLineEndings(globExpressionOptionsInput2)
+  ) : {};
+  const namedGlobPatternEntries = Object.entries(
+    namedGlobPatternsInput2 ? JSON.parse(removeAllLineEndings(namedGlobPatternsInput2)) : {}
   ).filter(
     ([, globPattern]) => globPattern.trim() && globPattern.toLowerCase() !== OUTPUT_RESULT_NAME
   );
-  const builder = new GlobBuilder({ globExpressionOptions });
-  builder.includes(typedPatternEntries);
-  const untypedPatterns = (_a = patternInput2.filter((patternValue) => patternValue == null ? void 0 : patternValue.trim())) != null ? _a : [];
-  if (untypedPatterns.length)
-    builder.includeByGlobPattern(
-      "__untyped-expression" /* untyped */,
-      untypedPatterns.length > 1 ? `{${untypedPatterns.join(",")}}` : untypedPatterns[0]
-    );
-  const excludePatterns = (_b = excludePatternInput2.filter((patternValue) => patternValue == null ? void 0 : patternValue.trim())) != null ? _b : [];
-  if (excludePatterns.length)
-    builder.excludeByGlobPattern(
-      `negate-${"__untyped-expression" /* untyped */}`,
-      excludePatterns.length > 1 ? `{${excludePatterns.join(",")}}` : excludePatterns[0]
-    );
-  if (expressionInput2.trim())
-    builder.includeByExpression(
-      "__non-glob-expression" /* expression */,
-      expressionInput2,
-      new RegExp(expressionInput2, "g" + (globExpressionOptions.nocase ? "i" : ""))
-    );
-  if (excludeExpressionInput2.trim()) {
-    builder.excludeByExpression(
-      `negate-${"__non-glob-expression" /* expression */}`,
-      excludeExpressionInput2,
-      new RegExp(excludeExpressionInput2, "g" + (globExpressionOptions.nocase ? "i" : ""))
-    );
-  }
+  const builder = new GlobBuilder({ globExpressionOptions }).includeGlobPatternByEntries(namedGlobPatternEntries).includeGlobPatterns("unnamed-glob" /* unnamed */, includeGlobPatternInputs2.filter(Boolean)).excludeGlobPatterns(
+    "negated-unnamed-glob" /* negatedUnnamed */,
+    excludeGlobPatternInputs2.filter(Boolean)
+  ).includePatterns("unnamed-expression" /* expression */, includePatternInputs2.filter(Boolean)).excludeExpressions(
+    "negated-unnamed-expression" /* negatedExpression */,
+    excludePatternInputs2.filter(Boolean)
+  );
   return builder.build();
 }
 function identifyChanges(filenames, matchers) {
   return __async(this, null, function* () {
     matchers.identify(filenames);
     for (const matcher of matchers) {
-      const [name, { glob, isInclude, hasMatches, matchedFilenames }] = matcher;
+      const [name, { tagged: taggedExp, isInclude, hasMatches, matchedFilenames }] = matcher;
       core4.debug(`Glob [${name}]: ${JSON.stringify(matcher)}`);
-      const sanitizedName = name.replace("__", "");
       if (hasMatches) {
-        core4.info(
-          `Changes identified for [${sanitizedName}:${glob.type}] with glob [${glob.pattern}] for filename(s):
+        console.info(
+          `Changes identified for [${name}:${taggedExp.type}] with glob [${taggedExp.value}] for filename(s):
 ${matchedFilenames.join("\n")}`
         );
       } else {
-        core4.info(
-          `No changes identified for [${sanitizedName}:${glob.type}] with glob [${glob.pattern}]`
+        console.info(
+          `No changes identified for [${name}:${taggedExp.type}] with glob [${taggedExp.value}]`
         );
       }
-      if (!isInclude || excludeNamesAsOutput.includes(name))
+      if (!isInclude || excludeNamesAsOutput.some((x) => name.toLowerCase().startsWith(x)))
         continue;
       core4.setOutput(name, hasMatches);
     }
     core4.debug(
-      `Glob expressions matched ${matchers.matches.map((pattern) => pattern.glob.pattern).join(", ")}`
+      `Glob expressions matched ${matchers.matches.map((pattern) => pattern.tagged.value).join(", ")}`
     );
     if (!matchers.hasMatches) {
-      core4.warning(`No changes identified`);
+      core4.warning(`No changes identified`, { title: import_github4.context.action });
       return false;
     }
     if (matchers.matches.length == 1) {
       const matcher = matchers.firstMatch();
       core4.notice(
-        `Changes identified using [${matcher.glob.pattern}] with matching filename [${matcher.firstMatchedFilename}]`
+        `Changes identified using [${matcher.tagged.value}] with matching filename [${matcher.firstMatchedFilename}]`,
+        { title: import_github4.context.action }
       );
       return true;
     }
-    yield core4.summary.addHeading(
-      github.context.action.toLowerCase() === "__self" ? "Identified Changes" : github.context.action
-    ).addRaw(`${matchers.totalMatches} out of ${matchers.count} expressions matched.`, true).addDetails(
+    yield core4.summary.addRaw(`${matchers.totalMatches} out of ${matchers.count} expressions matched.`, true).addDetails(
       `Result details`,
       matchers.matchers.map(
-        ({ glob, hasMatches, firstMatchedFilename }) => `${hasMatches ? "\u2714\uFE0F" : "\u274C"} <strong>${glob.pattern}</strong> \u{1F7F0}\uFE0F ${hasMatches ? firstMatchedFilename : "no match"}`
+        ({ tagged, hasMatches, firstMatchedFilename }) => `${hasMatches ? "\u2714\uFE0F" : "\u274C"} <strong>${tagged.value}</strong> \u{1F7F0}\uFE0F ${hasMatches ? firstMatchedFilename : "no match"}`
       ).join("<br />")
     ).write();
     return true;
@@ -9857,30 +9882,32 @@ var token = core5.getInput("github-token", { required: true });
 core5.setSecret(token);
 var referenceInput = core5.getInput("reference");
 var fallBackToWorkflowContext = core5.getBooleanInput("fallback-to-workflow-context");
-var patternInput = core5.getMultilineInput("pattern");
-var typedPatternsInput = core5.getInput("patterns");
-var expressionInput = core5.getInput("expression");
-var excludePatternInput = core5.getMultilineInput("exclude-pattern");
-var excludeExpressionInput = core5.getInput("exclude-expression");
-var optionsInput = core5.getInput("options");
+var namedGlobPatternsInput = core5.getInput("named-patterns");
+var includeGlobPatternInputs = core5.getMultilineInput("patterns");
+var includePatternInputs = core5.getMultilineInput("expressions");
+var excludeGlobPatternInputs = core5.getMultilineInput("exclude-patterns");
+var excludePatternInputs = core5.getMultilineInput("exclude-expressions");
+var globExpressionOptionsInput = core5.getInput("options");
 function run() {
   return __async(this, null, function* () {
-    if (!expressionInput && !patternInput.length && !typedPatternsInput.length)
-      throw new TypeError("A pattern or expression is required");
+    if (!includePatternInputs.length && !includeGlobPatternInputs.length && !namedGlobPatternsInput.length && !excludeGlobPatternInputs.length && !excludePatternInputs.length) {
+      core5.setFailed("A glob expression or regular expression is required");
+      return;
+    }
     core5.setOutput(OUTPUT_RESULT_NAME, false);
-    const octokit = (0, import_github4.getOctokit)(token);
+    const octokit = (0, import_github5.getOctokit)(token);
     const patterns = buildGlobsFromInputs({
-      optionsInput,
-      patternInput,
-      excludePatternInput,
-      typedPatternsInput,
-      expressionInput,
-      excludeExpressionInput
+      globExpressionOptionsInput,
+      includeGlobPatternInputs,
+      excludeGlobPatternInputs,
+      namedGlobPatternsInput,
+      includePatternInputs,
+      excludePatternInputs
     });
-    const reference = referenceInput || (fallBackToWorkflowContext ? import_github4.context.ref : void 0);
+    const reference = referenceInput || (fallBackToWorkflowContext ? import_github5.context.ref : void 0);
     const filenames = yield getAllFiles(octokit, reference);
     if (!filenames.length) {
-      core5.info("No files changed!");
+      core5.warning("No files changed!", { title: import_github5.context.action });
       return;
     }
     console.info("Filenames changed", JSON.stringify(filenames, void 0, 2));

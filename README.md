@@ -2,7 +2,7 @@
 
 # Identify Changes Action
 
-Determines if there are changes based on glob patterns or expressions.
+Determines changes based on glob or regular expressions against changes files.
 
 Utilizes [minmatch](https://www.npmjs.com/package/minimatch) for glob comparisons.
 
@@ -21,24 +21,24 @@ Utilizes [minmatch](https://www.npmjs.com/package/minimatch) for glob comparison
 
 ## Inputs
 
-| Parameter         | Is Required | Default                                                                                                | Description                                                                                              |
-| ----------------- | ----------- | ------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------- |
-| `github-token`    | true        |                                                                                                        | Token required to compare and identify changes against GitHub repo.                                      |
-| `reference`       | false       | Current context                                                                                        | Reference to evaluate for changes.                                                                       |
-| `base-reference`  | false       | Latest release                                                                                         | Base reference to compare against.                                                                       |
-| `pattern`         | false       |                                                                                                        | Identify changes with defined glob matching pattern. Can supply multiple on seperate lines.              |
-| `exclude-pattern` | false       |                                                                                                        | Excludes identified changes. Can supply multiple on seperate lines.                                      |
-| `patterns`        | false       |                                                                                                        | Identify changes with these defined glob matching patterns outputing individual results                  |
-| `options`         | false       | see [action definition](https://github.com/im-enrollment/identify-changes-action/glob/main/action.yml) | Options when comparing using glob patterns; see [minmatch](https://github.com/isaacs/minimatch#options). |
+| Parameter          | Is Required | Default                                                                                          | Description                                                                                              |
+| ------------------ | ----------- | ------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------- |
+| `github-token`     | true        |                                                                                                  | Token required to compare and identify changes against GitHub repo.                                      |
+| `reference`        | false       | Current context                                                                                  | Reference to evaluate for changes.                                                                       |
+| `base-reference`   | false       | Latest release                                                                                   | Base reference to compare against.                                                                       |
+| `patterns`         | false       |                                                                                                  | Identify changes with defined glob expressions. Can supply multiple on separate lines.                   |
+| `named-patterns`   | false       |                                                                                                  | Identify changes with named glob expressions, outputting named results.                                  |
+| `exclude-patterns` | false       |                                                                                                  | Excludes identified changes. Can supply multiple on separate lines.                                      |
+| `options`          | false       | see [action definition](https://github.com/im-open/identify-changes-action/glob/main/action.yml) | Options when comparing using glob patterns; see [minmatch](https://github.com/isaacs/minimatch#options). |
 
-> Additional inputs can be found on the [action definition](https://github.com/im-enrollment/identify-changes-action/blob/main/action.yml)
+> Additional inputs can be found on the [action definition](https://github.com/im-open/identify-changes-action/blob/main/action.yml)
 
 ## Outputs
 
-| Output      | Description                                                                                          |
-| ----------- | ---------------------------------------------------------------------------------------------------- |
-| `result`    | `true` or `false` if any changes were identified                                                     |
-| patterns... | For each typed-pattern, an output will be produced with a `true / false` value if changes identified |
+| Output            | Description                                                                                          |
+| ----------------- | ---------------------------------------------------------------------------------------------------- |
+| `result`          | `true` or `false` if any changes were identified                                                     |
+| named-patterns... | For each named pattern, an output will be produced with a `true / false` value if changes identified |
 
 ## Usage Examples
 
@@ -48,14 +48,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Identify Changes
-        uses: im-enrollment/identify-changes-actionn@latest
+        uses: im-open/identify-changes-actionn@latest
         with:
+          # Notice you don't have to supply a reference
           github-token: ${{ secrets.GITHUB_TOKEN }}
-          pattern: | # concatenates patterns into {src/ProjectName/**,src/ProjectName2/**}
-            src/ProjectName/**
+          patterns: |
+            src/ProjectName/**{.js,.ts}
             src/ProjectName2/**
-          exclude-pattern: |
-            src/ProjectName/**/*.js
+          exclude-patterns: |
+            src/ProjectName/**/*.jsx
 
         # Step Output Vars
         outputs.result = 'true'
@@ -63,12 +64,12 @@ jobs:
       # ----------------------------------
 
       - name: Identify Multiple Changes
-        uses: im-enrollment/identify-changes-actionn@latest
+        uses: im-open/identify-changes-actionn@latest
         id: identify-changes
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           reference: ${{ github.ref_name }}
-          patterns: |
+          named-patterns: |
             {
               "projectAOrC": "src/ProjectA/**, src/ProjectC/**",
               "projectB:" "src/ProjectB/**",

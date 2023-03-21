@@ -1,9 +1,7 @@
-import Glob, { GlobType } from './Glob';
+import TaggedExpression, { ExpressionType, Glob } from './TaggedExpression';
 import minimatch from 'minimatch';
 import GlobMatches, { GlobMatcher } from './GlobMatches';
 import { GlobPattern } from '../globals';
-
-type GlobEntry = [name: string, glob: Glob];
 
 export interface GlobExpressionOptions {
   debug: boolean;
@@ -27,7 +25,7 @@ export interface GlobBuilderOptions {
 
 export class GlobBuilder {
   readonly globExpressionOptions: GlobExpressionOptions;
-  #globs: Map<string, Glob>;
+  #taggedEntries: Map<string, TaggedExpression>;
 
   constructor(options: GlobBuilderOptions = {}) {
     const { globExpressionOptions } = options;
@@ -35,61 +33,97 @@ export class GlobBuilder {
       ...DEFAULT_GLOB_EXPRESSION_OPTIONS,
       ...(globExpressionOptions ?? {})
     };
-    this.#globs = new Map();
+    this.#taggedEntries = new Map();
   }
 
   get entries() {
-    return this.#globs.entries();
+    return this.#taggedEntries.entries();
   }
 
-  add(name: string, glob: Glob) {
+  add(name: string, tagged: TaggedExpression) {
     if (!name) throw new TypeError('id missing');
-    if (!Glob) throw new TypeError('glob missing');
-    if (this.#globs.has(name)) throw new TypeError(`name [${name}] already exists`);
-    return this.#globs.set(name, glob);
+    if (!tagged) throw new TypeError('tagged expression missing');
+    if (this.#taggedEntries.has(name)) throw new TypeError(`name [${name}] already exists`);
+    return this.#taggedEntries.set(name, tagged);
   }
 
-  includeByExpression(name: string, globPattern: GlobPattern, expression: RegExp) {
-    return this.add(name, new Glob(globPattern, expression, GlobType.include));
+  includeGlobPatternByEntries(entries: [name: string, globPattern: GlobPattern][]) {
+    for (const [name, pattern] of entries) {
+      this.includeBlogPattern(name, pattern);
+    }
+    return this;
   }
 
-  includeByGlobPattern(name: string, globPattern: GlobPattern) {
-    return this.add(name, GlobBuilder.for(globPattern, this.globExpressionOptions));
-  }
-
-  includes(entries: [name: string, globPattern: GlobPattern][]) {
-    const resolvedEntries = entries.map<GlobEntry>(([name, globPattern]) => [
-      name,
-      GlobBuilder.for(globPattern, this.globExpressionOptions)
-    ]);
-    this.#globs = new Map([...this.#globs, ...resolvedEntries]);
-  }
-
-  excludeByExpression(name: string, globPattern: GlobPattern, expression: RegExp) {
-    return this.add(name, new Glob(globPattern, expression, GlobType.exclude));
-  }
-
-  excludeByGlobPattern(name: string, globPattern: GlobPattern) {
+  includeBlogPattern(name: string, globPattern: GlobPattern) {
     return this.add(
       name,
-      GlobBuilder.for(globPattern, this.globExpressionOptions, GlobType.exclude)
+      GlobBuilder.glob(globPattern, ExpressionType.include, this.globExpressionOptions)
     );
   }
 
-  static for(
+  includeGlobPatterns(name: string, globPatterns: GlobPattern[]) {
+    globPatterns.forEach((pattern, index) => this.includeBlogPattern(`${name}_${index}`, pattern));
+    return this;
+  }
+
+  excludeGlobPattern(name: string, globPattern: GlobPattern) {
+    return this.add(
+      name,
+      GlobBuilder.glob(globPattern, ExpressionType.exclude, this.globExpressionOptions)
+    );
+  }
+
+  excludeGlobPatterns(name: string, globPatterns: GlobPattern[]) {
+    globPatterns.forEach((pattern, index) => this.excludeGlobPattern(`${name}_${index}`, pattern));
+    return this;
+  }
+
+  includePattern(name: string, pattern: string) {
+    return this.add(
+      name,
+      GlobBuilder.expression(pattern, ExpressionType.include, this.globExpressionOptions)
+    );
+  }
+
+  includePatterns(name: string, patterns: string[]) {
+    patterns.forEach((pattern, index) => this.includePattern(`${name}_${index}`, pattern));
+    return this;
+  }
+
+  excludeExpression(name: string, pattern: string) {
+    return this.add(
+      name,
+      GlobBuilder.expression(pattern, ExpressionType.exclude, this.globExpressionOptions)
+    );
+  }
+
+  excludeExpressions(name: string, patterns: string[]) {
+    patterns.forEach((pattern, index) => this.excludeExpression(`${name}_${index}`, pattern));
+    return this;
+  }
+
+  static expression(
+    pattern: string,
+    type: ExpressionType = ExpressionType.include,
+    options?: GlobExpressionOptions
+  ): TaggedExpression {
+    return new TaggedExpression(new RegExp(pattern, 'g' + (options?.nocase ? 'i' : '')), type);
+  }
+
+  static glob(
     globPattern: string,
-    options?: GlobExpressionOptions,
-    type: GlobType = GlobType.include
-  ) {
+    type: ExpressionType = ExpressionType.include,
+    options?: GlobExpressionOptions
+  ): Glob {
     return new Glob(globPattern, minimatch.makeRe(globPattern, options) as RegExp, type);
   }
 
   build(): GlobMatches {
-    if (this.#globs.size < 1) {
-      throw new TypeError('Cannot build with no globs included or excluded');
+    if (this.#taggedEntries.size < 1) {
+      throw new TypeError('Cannot build with no missing tagged expressions');
     }
 
-    const matchers = [...this.#globs].map<[string, GlobMatcher]>(([name, glob]) => [
+    const matchers = [...this.#taggedEntries].map<[string, GlobMatcher]>(([name, glob]) => [
       name,
       new GlobMatcher(glob)
     ]);

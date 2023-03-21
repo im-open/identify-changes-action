@@ -1,12 +1,14 @@
 import * as core from '@actions/core';
-import * as github from '@actions/github';
+import { context } from '@actions/github';
 import { OUTPUT_RESULT_NAME, Filename, GlobPattern } from './globals';
 import GlobMatches from './Globs/GlobMatches';
 import { GlobExpressionOptions, GlobBuilder } from './Globs/GlobsBuilder';
 
 enum ReservedMatcherName {
-  expression = '__non-glob-expression',
-  untyped = '__untyped-expression'
+  expression = 'unnamed-expression',
+  unnamed = 'unnamed-glob',
+  negatedExpression = 'negated-unnamed-expression',
+  negatedUnnamed = 'negated-unnamed-glob'
 }
 
 const excludeNamesAsOutput = Object.values(ReservedMatcherName);
@@ -16,68 +18,49 @@ function removeAllLineEndings(json: string) {
 }
 
 type PatternInputs = {
-  expressionInput: string;
-  patternInput: string[];
-  typedPatternsInput: string;
-  excludePatternInput: string[];
-  excludeExpressionInput: string;
-  optionsInput: string;
+  namedGlobPatternsInput: string;
+  includeGlobPatternInputs: string[];
+  excludeGlobPatternInputs: string[];
+  globExpressionOptionsInput: string;
+  includePatternInputs: string[];
+  excludePatternInputs: string[];
 };
 
+// TODO:Move into index
 export function buildGlobsFromInputs({
-  expressionInput,
-  typedPatternsInput,
-  patternInput,
-  excludePatternInput,
-  excludeExpressionInput,
-  optionsInput
+  namedGlobPatternsInput,
+  includeGlobPatternInputs,
+  excludeGlobPatternInputs,
+  globExpressionOptionsInput,
+  includePatternInputs,
+  excludePatternInputs
 }: PatternInputs): GlobMatches {
-  const globExpressionOptions: GlobExpressionOptions = optionsInput
-    ? (JSON.parse(removeAllLineEndings(optionsInput)) as unknown as GlobExpressionOptions)
+  const globExpressionOptions: GlobExpressionOptions = globExpressionOptionsInput
+    ? (JSON.parse(
+        removeAllLineEndings(globExpressionOptionsInput)
+      ) as unknown as GlobExpressionOptions)
     : ({} as GlobExpressionOptions);
 
-  const typedPatternEntries = Object.entries<GlobPattern>(
-    typedPatternsInput
-      ? (JSON.parse(removeAllLineEndings(typedPatternsInput)) as Record<string, string>)
+  const namedGlobPatternEntries = Object.entries<GlobPattern>(
+    namedGlobPatternsInput
+      ? (JSON.parse(removeAllLineEndings(namedGlobPatternsInput)) as Record<string, string>)
       : ({} as Record<string, string>)
   ).filter(
     ([, globPattern]) => globPattern.trim() && globPattern.toLowerCase() !== OUTPUT_RESULT_NAME
   );
 
-  const builder = new GlobBuilder({ globExpressionOptions });
-  builder.includes(typedPatternEntries);
-
-  const untypedPatterns = patternInput.filter(patternValue => patternValue?.trim()) ?? [];
-
-  // TODO: joining like this does not work
-  if (untypedPatterns.length)
-    builder.includeByGlobPattern(
-      ReservedMatcherName.untyped,
-      untypedPatterns.length > 1 ? `{${untypedPatterns.join(',')}}` : untypedPatterns[0]
+  const builder = new GlobBuilder({ globExpressionOptions })
+    .includeGlobPatternByEntries(namedGlobPatternEntries)
+    .includeGlobPatterns(ReservedMatcherName.unnamed, includeGlobPatternInputs.filter(Boolean))
+    .excludeGlobPatterns(
+      ReservedMatcherName.negatedUnnamed,
+      excludeGlobPatternInputs.filter(Boolean)
+    )
+    .includePatterns(ReservedMatcherName.expression, includePatternInputs.filter(Boolean))
+    .excludeExpressions(
+      ReservedMatcherName.negatedExpression,
+      excludePatternInputs.filter(Boolean)
     );
-
-  const excludePatterns = excludePatternInput.filter(patternValue => patternValue?.trim()) ?? [];
-
-  if (excludePatterns.length)
-    builder.excludeByGlobPattern(
-      `negate-${ReservedMatcherName.untyped}`,
-      excludePatterns.length > 1 ? `{${excludePatterns.join(',')}}` : excludePatterns[0]
-    );
-
-  if (expressionInput.trim())
-    builder.includeByExpression(
-      ReservedMatcherName.expression,
-      expressionInput,
-      new RegExp(expressionInput, 'g' + (globExpressionOptions.nocase ? 'i' : ''))
-    );
-
-  if (excludeExpressionInput.trim()) {
-    builder.excludeByExpression(
-      `negate-${ReservedMatcherName.expression}`,
-      excludeExpressionInput,
-      new RegExp(excludeExpressionInput, 'g' + (globExpressionOptions.nocase ? 'i' : ''))
-    );
-  }
 
   return builder.build();
 }
@@ -89,58 +72,53 @@ export default async function identifyChanges(
   matchers.identify(filenames);
 
   for (const matcher of matchers) {
-    const [name, { glob, isInclude, hasMatches, matchedFilenames }] = matcher;
+    const [name, { tagged: taggedExp, isInclude, hasMatches, matchedFilenames }] = matcher;
     core.debug(`Glob [${name}]: ${JSON.stringify(matcher)}`);
 
-    const sanitizedName = name.replace('__', '');
-
     if (hasMatches) {
-      core.info(
-        `Changes identified for [${sanitizedName}:${glob.type}] with glob [${
-          glob.pattern
+      console.info(
+        `Changes identified for [${name}:${taggedExp.type}] with glob [${
+          taggedExp.value
         }] for filename(s):\n${matchedFilenames.join('\n')}`
       );
     } else {
-      core.info(
-        `No changes identified for [${sanitizedName}:${glob.type}] with glob [${glob.pattern}]`
+      console.info(
+        `No changes identified for [${name}:${taggedExp.type}] with glob [${taggedExp.value}]`
       );
     }
 
-    if (!isInclude || excludeNamesAsOutput.includes(name as ReservedMatcherName)) continue;
+    if (!isInclude || excludeNamesAsOutput.some(x => name.toLowerCase().startsWith(x))) continue;
     core.setOutput(name, hasMatches);
   }
 
   core.debug(
-    `Glob expressions matched ${matchers.matches.map(pattern => pattern.glob.pattern).join(', ')}`
+    `Glob expressions matched ${matchers.matches.map(pattern => pattern.tagged.value).join(', ')}`
   );
 
   if (!matchers.hasMatches) {
-    core.warning(`No changes identified`);
+    core.warning(`No changes identified`, { title: context.action });
     return false;
   }
 
   if (matchers.matches.length == 1) {
     const matcher = matchers.firstMatch();
     core.notice(
-      `Changes identified using [${matcher.glob.pattern}] with matching filename [${matcher.firstMatchedFilename}]`
+      `Changes identified using [${matcher.tagged.value}] with matching filename [${matcher.firstMatchedFilename}]`,
+      { title: context.action }
     );
     return true;
   }
 
   // https://github.blog/2022-05-09-supercharging-github-actions-with-job-summaries/
   await core.summary
-    .addHeading(
-      github.context.action.toLowerCase() === '__self'
-        ? 'Identified Changes'
-        : github.context.action
-    )
+    // .addHeading(context.action.toLowerCase() === '__self' ? 'Identified Changes' : context.action)
     .addRaw(`${matchers.totalMatches} out of ${matchers.count} expressions matched.`, true)
     .addDetails(
       `Result details`,
       matchers.matchers
         .map(
-          ({ glob, hasMatches, firstMatchedFilename }) =>
-            `${hasMatches ? '✔️' : '❌'} <strong>${glob.pattern}</strong> 🟰️ ${
+          ({ tagged, hasMatches, firstMatchedFilename }) =>
+            `${hasMatches ? '✔️' : '❌'} <strong>${tagged.value}</strong> 🟰️ ${
               hasMatches ? firstMatchedFilename : 'no match'
             }`
         )

@@ -59,4 +59,6 @@ jobs:
           target-tag: ${{ steps.version.outputs.NEXT_VERSION }}
           include-major: true
           include-major-minor: true
-          include-latest: true
+
+          # TODO: add back after all downstream resources are updated to use the latest breaking changes
+          include-latest: false

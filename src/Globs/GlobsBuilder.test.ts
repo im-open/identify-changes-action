@@ -2,7 +2,7 @@ import { GlobBuilder } from './GlobsBuilder';
 
 test('should not find single file in single glob expression', () => {
   const builder = new GlobBuilder();
-  builder.includeByGlobPattern('testName', './testFolder/**/*.test.js');
+  builder.includeBlogPattern('testName', './testFolder/**/*.test.js');
 
   const matchers = builder.build();
   matchers.identify(['./testFolder/something.test.ts']);
@@ -18,7 +18,7 @@ test('should not find single file in single glob expression', () => {
 
 test('should find single file in single glob expression', () => {
   const builder = new GlobBuilder();
-  builder.includeByGlobPattern('testName', './testFolder/**/*.test.js');
+  builder.includeBlogPattern('testName', './testFolder/**/*.test.js');
 
   const matchers = builder.build();
   matchers.identify(['./testFolder/something.test.js']);
@@ -34,7 +34,7 @@ test('should find single file in single glob expression', () => {
 
 test('should find file in single glob expression from list of files', () => {
   const builder = new GlobBuilder();
-  builder.includeByGlobPattern('testName', './testFolder/**/*.test.js');
+  builder.includeBlogPattern('testName', './testFolder/**/*.test.js');
 
   const matchers = builder.build();
   matchers.identify(['./testFolder/something.test.js', './testFolder/abc/another.test.wrong']);
@@ -51,7 +51,7 @@ test('should find file in single glob expression from list of files', () => {
 
 test('should find files in single glob expression from list of files', () => {
   const builder = new GlobBuilder();
-  builder.includeByGlobPattern('testName', './testFolder/**/*.test.js');
+  builder.includeBlogPattern('testName', './testFolder/**/*.test.js');
 
   const matchers = builder.build();
   matchers.identify(['./testFolder/something.test.js', './testFolder/abc/another.test.js']);
@@ -72,7 +72,7 @@ test('should find files in single glob expression from list of files', () => {
 
 test('should find files in glob expressions from list of files', () => {
   const builder = new GlobBuilder();
-  builder.includeByGlobPattern('test', './{testFolder1,testFolder2,testFolder3}/**/*.test.js');
+  builder.includeGlobPatterns('test', ['./{testFolder1,testFolder2,testFolder3}/**/*.test.js']);
 
   const matchers = builder.build();
   matchers.identify([
@@ -85,7 +85,7 @@ test('should find files in glob expressions from list of files', () => {
   expect(matchers.hasMatches).toBeTruthy();
 
   const [[name, matcher]] = matchers;
-  expect(name).toBe('test');
+  expect(name).toBe('test_0');
   expect(matcher.matchedFilenames).toEqual([
     './testFolder1/something.test.js',
     './testFolder1/abc/another.test.js',
@@ -97,9 +97,9 @@ test('should find files in glob expressions from list of files', () => {
 
 test('should find files in glob expression from list of files but not others', () => {
   const builder = new GlobBuilder();
-  builder.includeByGlobPattern('testName1', './testFolder1/**/*.test.js');
-  builder.includeByGlobPattern('testName2', './testFolder2/**/*.test.js');
-  builder.includeByGlobPattern('testName4', './testFolder4/**/*.test.js');
+  builder.includeBlogPattern('testName1', './testFolder1/**/*.test.js');
+  builder.includeBlogPattern('testName2', './testFolder2/**/*.test.js');
+  builder.includeBlogPattern('testName4', './testFolder4/**/*.test.js');
 
   const matchers = builder.build();
   matchers.identify([
@@ -126,9 +126,9 @@ test('should find files in glob expression from list of files but not others', (
 
 test('should find files in glob expression but exclude others', () => {
   const builder = new GlobBuilder();
-  builder.includeByGlobPattern('testName1', './testFolder1/**/*.test.js');
-  builder.includeByGlobPattern('testName2', './testFolder2/**/*.test.js');
-  builder.excludeByGlobPattern('testName4', './**/exclude.test.js');
+  builder.includeBlogPattern('testName1', './testFolder1/**/*.test.js');
+  builder.includeBlogPattern('testName2', './testFolder2/**/*.test.js');
+  builder.excludeGlobPatterns('testName4', ['./**/exclude.test.js']);
 
   const matchers = builder.build();
   matchers.identify([
@@ -156,9 +156,9 @@ test('should find files in glob expression but exclude others', () => {
   expect(matcher3.isInclude).toBeFalsy();
 });
 
-test('should find files from typed glob expressions', () => {
+test('should find files from named glob expressions', () => {
   const builder = new GlobBuilder();
-  builder.includes([
+  builder.includeGlobPatternByEntries([
     ['testName1', './testFolder1/**/*.test.js'],
     ['testName2', './testFolder2/**/*.test.js']
   ]);

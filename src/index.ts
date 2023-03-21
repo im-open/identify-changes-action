@@ -14,46 +14,47 @@ core.setSecret(token);
 const referenceInput = core.getInput('reference');
 const fallBackToWorkflowContext = core.getBooleanInput('fallback-to-workflow-context');
 
-const patternInput = core.getMultilineInput('pattern');
-const typedPatternsInput = core.getInput('patterns');
-const expressionInput = core.getInput('expression');
+const namedGlobPatternsInput = core.getInput('named-patterns');
+const includeGlobPatternInputs = core.getMultilineInput('patterns');
+const includePatternInputs = core.getMultilineInput('expressions');
 
-const excludePatternInput = core.getMultilineInput('exclude-pattern');
-const excludeExpressionInput = core.getInput('exclude-expression');
+const excludeGlobPatternInputs = core.getMultilineInput('exclude-patterns');
+const excludePatternInputs = core.getMultilineInput('exclude-expressions');
 
-const optionsInput = core.getInput('options');
+const globExpressionOptionsInput = core.getInput('options');
 
 // ------------
 
 async function run() {
-  if (!expressionInput && !patternInput.length && !typedPatternsInput.length)
-    throw new TypeError('A pattern or expression is required');
+  if (
+    !includePatternInputs.length &&
+    !includeGlobPatternInputs.length &&
+    !namedGlobPatternsInput.length &&
+    !excludeGlobPatternInputs.length &&
+    !excludePatternInputs.length
+  ) {
+    core.setFailed('A glob expression or regular expression is required');
+    return;
+  }
 
   core.setOutput(OUTPUT_RESULT_NAME, false);
 
   const octokit = getOctokit(token);
 
   const patterns = buildGlobsFromInputs({
-    optionsInput,
-    patternInput,
-    excludePatternInput,
-    typedPatternsInput,
-    expressionInput,
-    excludeExpressionInput
+    globExpressionOptionsInput,
+    includeGlobPatternInputs,
+    excludeGlobPatternInputs,
+    namedGlobPatternsInput,
+    includePatternInputs,
+    excludePatternInputs
   });
-
-  // console.info('Processed Inputs', {
-  //   reference,
-  //   baseReference,
-  //   includes: patterns.includes,
-  //   excludes: patterns.excludes
-  // });
 
   const reference = referenceInput || (fallBackToWorkflowContext ? context.ref : undefined);
   const filenames = await getAllFiles(octokit, reference);
 
   if (!filenames.length) {
-    core.info('No files changed!');
+    core.warning('No files changed!', { title: context.action });
     return;
   }
   console.info('Filenames changed', JSON.stringify(filenames, undefined, 2));

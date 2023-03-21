@@ -55,7 +55,7 @@ jobs:
           base-reference: v1.0.0
           reference: v1.0.0-test
           fallback-to-workflow-context: false
-          patterns: |
+          named-patterns: |
             {
               "tests": "**/**tests.yml",
               "build": "**/**.js",
@@ -73,7 +73,7 @@ jobs:
           base-reference: v1.0.0
           reference: v1.0.0-test
           fallback-to-workflow-context: false
-          pattern: ./src/**.cs
+          patterns: ./src/**.cs
 
       - name: Should not find changes from patterns - Assert
         if: steps.not-find-changes-from-patterns.outputs.result != 'false'
@@ -90,9 +90,9 @@ jobs:
           base-reference: v1.0.0
           reference: v1.0.0-test
           fallback-to-workflow-context: false
-          pattern: |
+          patterns: |
             **/**tests.yml
-          exclude-pattern: |
+          exclude-patterns: |
             .github/workflows/**
 
       - name: Should not find changes from patterns due to excludes - Assert
@@ -110,39 +110,41 @@ jobs:
           base-reference: v1.0.0
           reference: v1.0.0-test
           fallback-to-workflow-context: false
-          pattern: |
+          patterns: |
             **/**tests.yml
             **/**/*.js*
+
+      - run: echo "Outputs [${{ toJSON(steps.find-changes-from-pattern.outputs) }}]"
 
       - name: Should find changes from pattern - Assert
         if: steps.find-changes-from-pattern.outputs.result != 'true'
         run: exit 1
 
-      # Should find changes from typed patterns
+      # Should find changes from named patterns
       # -----------
 
-      - name: Should find changes from typed patterns - Act
-        id: find-changes-from-typed-patterns
+      - name: Should find changes from named patterns - Act
+        id: find-changes-from-named-patterns
         uses: ./
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           base-reference: v1.0.0
           reference: v1.0.0-test
           fallback-to-workflow-context: false
-          patterns: |
+          named-patterns: |
             {
               "build": "**/**{tests.yml,readme.md,.json,.js}",
               "foo": "**/**foo.md"
             }
 
-      - run: echo "Outputs [${{ toJSON(steps.find-changes-from-typed-patterns.outputs) }}]"
+      - run: echo "Outputs [${{ toJSON(steps.find-changes-from-named-patterns.outputs) }}]"
 
-      - name: Should find changes from typed patterns - Assert
+      - name: Should find changes from named patterns - Assert
         if: >-
           ${{
-            steps.find-changes-from-typed-patterns.outputs.result != 'true' ||
-            steps.find-changes-from-typed-patterns.outputs.build != 'true' ||
-            steps.find-changes-from-typed-patterns.outputs.foo != 'false'
+            steps.find-changes-from-named-patterns.outputs.result != 'true' ||
+            steps.find-changes-from-named-patterns.outputs.build != 'true' ||
+            steps.find-changes-from-named-patterns.outputs.foo != 'false'
           }}
         run: exit 1
 
@@ -157,7 +159,7 @@ jobs:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           reference: v1.0.0-test
           fallback-to-workflow-context: false
-          pattern: |
+          patterns: |
             **/**.*
 
       - name: Should not find changes from pattern in tag without base reference - Assert
@@ -174,7 +176,7 @@ jobs:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           reference: ${{ github.ref_name }}
           fallback-to-workflow-context: false
-          pattern: |
+          patterns: |
             **/**.*
 
       - name: Should find changes from pattern in branch - Assert
@@ -191,7 +193,7 @@ jobs:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           reference: ${{ github.ref_name }}
           fallback-to-workflow-context: false
-          pattern: |
+          patterns: |
             **/**.*
 
       - name: Should find changes from pattern in ref - Assert
@@ -208,7 +210,7 @@ jobs:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           reference: ${{ github.ref_name }}
           fallback-to-workflow-context: false
-          pattern: |
+          patterns: |
             **/**.*
 
       - name: Should find changes from pattern in sha - Assert
@@ -225,7 +227,7 @@ jobs:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           reference: main
           fallback-to-workflow-context: false
-          pattern: |
+          patterns: |
             **/**.*
 
       - name: Should find changes from pattern in last PR merged to main when compared against itself  - Assert
