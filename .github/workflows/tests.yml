@@ -193,28 +193,27 @@ jobs:
         if: steps.find-changes-by-ref.outputs.result != 'true'
         run: exit 1
 
-      #      # Should find changes from pattern in sha
-      #      # -----------
-      #
-      #      - name: Should find changes from pattern in sha - Act
-      #        continue-on-error: true
-      #        id: find-changes-by-sha
-      #        uses: ./
-      #        with:
-      #          github-token: ${{ secrets.GITHUB_TOKEN }}
-      #          reference: ${{ github.sha }}
-      #          patterns: |
-      #            **/**.*
-      #
-      #      # If a PR, should fail because the SHA does not exist yet in main as a merged PR
-      #      - name: Should find changes from pattern in sha or if PR fail - Assert
-      #        if: >-
-      #          ${{
-      #            (steps.find-changes-by-sha.outcome == 'success' && steps.find-changes-by-sha.outputs.result != 'true')
-      #            || (steps.find-changes-by-sha.outcome == 'failure' && steps.find-changes-by-sha.outputs.result == 'true')
-      #          }}
-      #          run: exit 1
-      #        run: exit 1
+      # Should find changes from pattern in sha
+      # -----------
+
+      - name: Should find changes from pattern in sha - Act
+        continue-on-error: true
+        id: find-changes-by-sha
+        uses: ./
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          reference: ${{ github.sha }}
+          patterns: |
+            **/**.*
+
+      # If a PR, should fail because the SHA does not exist yet in main as a merged PR
+      - name: Should find changes from pattern in sha or if PR fail - Assert
+        if: >-
+          ${{ 
+            (steps.find-changes-by-sha.outcome == 'success' && steps.find-changes-by-sha.outputs.result != 'true')
+            || (steps.find-changes-by-sha.outcome == 'failure' && steps.find-changes-by-sha.outputs.result == 'true')
+          }}
+        run: exit 1
 
       # Should find changes from pattern in last PR merged to main when compared against itself
       # -----------
