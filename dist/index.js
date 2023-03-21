@@ -8441,12 +8441,11 @@ function getFilesFromCommits(octokit, reference) {
 }
 function getAllFiles(octokit, referenceRaw) {
   return __async(this, null, function* () {
-    if (!(referenceRaw == null ? void 0 : referenceRaw.trim()) && isPullRequest) {
+    if (!referenceRaw && isPullRequest) {
       return yield getFilesFromPullRequest(octokit, import_github3.context.payload.pull_request);
     }
     if (!referenceRaw) {
-      console.warn("No reference of which to identify changed files");
-      return [];
+      throw new Error("No reference of which to identify changed files");
     }
     const reference = yield validateReference(octokit, referenceRaw, failOnUnknownReferenceType);
     if (reference.isEmptyOrUnknown && failOnUnknownReferenceType) {
@@ -9856,18 +9855,17 @@ ${matchedFilenames.join("\n")}`
       `Glob expressions matched ${matchers.matches.map((pattern) => pattern.tagged.value).join(", ")}`
     );
     if (!matchers.hasMatches) {
-      core4.warning(`No changes identified`, { title: import_github4.context.action });
+      core4.warning(`No changes identified`);
       return false;
     }
     if (matchers.matches.length == 1) {
       const matcher = matchers.firstMatch();
       core4.notice(
-        `Changes identified using [${matcher.tagged.value}] with matching filename [${matcher.firstMatchedFilename}]`,
-        { title: import_github4.context.action }
+        `Changes identified using [${matcher.tagged.value}] with matching filename [${matcher.firstMatchedFilename}]`
       );
       return true;
     }
-    yield core4.summary.addRaw(`${matchers.totalMatches} out of ${matchers.count} expressions matched.`, true).addDetails(
+    yield core4.summary.addHeading(import_github4.context.action.toLowerCase() === "__self" ? "Identified Changes" : import_github4.context.action).addRaw(`${matchers.totalMatches} out of ${matchers.count} expressions matched.`, true).addDetails(
       `Result details`,
       matchers.matchers.map(
         ({ tagged, hasMatches, firstMatchedFilename }) => `${hasMatches ? "\u2714\uFE0F" : "\u274C"} <strong>${tagged.value}</strong> \u{1F7F0}\uFE0F ${hasMatches ? firstMatchedFilename : "no match"}`

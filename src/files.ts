@@ -98,14 +98,14 @@ async function getFilesFromCommits(octokit: Octokit, reference: GitReference): P
 }
 
 export async function getAllFiles(octokit: Octokit, referenceRaw?: string): Promise<Filename[]> {
-  if (!referenceRaw?.trim() && isPullRequest) {
+  if (!referenceRaw && isPullRequest) {
     return await getFilesFromPullRequest(octokit, context.payload.pull_request as PullRequest);
   }
 
   if (!referenceRaw) {
-    console.warn('No reference of which to identify changed files');
-    return [];
+    throw new Error('No reference of which to identify changed files');
   }
+
   const reference = await validateReference(octokit, referenceRaw, failOnUnknownReferenceType);
 
   if (reference.isEmptyOrUnknown && failOnUnknownReferenceType) {

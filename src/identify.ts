@@ -96,26 +96,26 @@ export default async function identifyChanges(
   );
 
   if (!matchers.hasMatches) {
-    core.warning(`No changes identified`, { title: context.action });
+    core.warning(`No changes identified`);
     return false;
   }
 
   if (matchers.matches.length == 1) {
     const matcher = matchers.firstMatch();
     core.notice(
-      `Changes identified using [${matcher.tagged.value}] with matching filename [${matcher.firstMatchedFilename}]`,
-      { title: context.action }
+      `Changes identified using [${matcher.tagged.value}] with matching filename [${matcher.firstMatchedFilename}]`
     );
     return true;
   }
 
   // https://github.blog/2022-05-09-supercharging-github-actions-with-job-summaries/
   await core.summary
-    // .addHeading(context.action.toLowerCase() === '__self' ? 'Identified Changes' : context.action)
+    .addHeading(context.action.toLowerCase() === '__self' ? 'Identified Changes' : context.action)
     .addRaw(`${matchers.totalMatches} out of ${matchers.count} expressions matched.`, true)
     .addDetails(
       `Result details`,
       matchers.matchers
+        // TODO: add named pattern
         .map(
           ({ tagged, hasMatches, firstMatchedFilename }) =>
             `${hasMatches ? '✔️' : '❌'} <strong>${tagged.value}</strong> 🟰️ ${
