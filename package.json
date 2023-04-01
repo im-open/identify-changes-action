@@ -45,7 +45,7 @@
     "@tsconfig/recommended": "^1.0.2",
     "@types/jest": "^29.5.0",
     "@types/minimatch": "^5.1.2",
-    "@typescript-eslint/eslint-plugin": "^5.55",
+    "@typescript-eslint/eslint-plugin": "^5.57",
     "@typescript-eslint/parser": "^5.55",
     "babel-jest": "^29.5",
     "esbuild": "^0.17",
