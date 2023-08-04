@@ -20,6 +20,9 @@ const excludeExpressionInput = core.getInput('exclude-expression');
 
 const optionsInput = core.getInput('options');
 
+console.log(`ref input: ${referenceInput}`);
+console.log(`base ref input: ${baseReferenceInput}`);
+
 async function run() {
   if (!expressionInput && !patternInput.length && !typedPatternsInput.length)
     throw new TypeError('A pattern or expression is required');

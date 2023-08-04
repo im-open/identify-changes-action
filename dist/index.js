@@ -9230,6 +9230,8 @@ var expressionInput = core2.getInput("expression");
 var excludePatternInput = core2.getMultilineInput("exclude-pattern");
 var excludeExpressionInput = core2.getInput("exclude-expression");
 var optionsInput = core2.getInput("options");
+console.log(`ref input: ${referenceInput}`);
+console.log(`base ref input: ${baseReferenceInput}`);
 function run() {
   return __async(this, null, function* () {
     var _a;
