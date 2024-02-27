@@ -3,7 +3,8 @@ on:
   pull_request:
     paths:
       - '.github/workflows/tests.yml'
-      - '/src/**'
+      - 'dist/**'
+      - 'src/**'
       - 'action.yml'
       - 'package-lock.json'
       - 'package.json'
@@ -19,12 +20,12 @@ jobs:
   units:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v4
 
       - name: Setup node env 📦
-        uses: actions/setup-node@v3
+        uses: actions/setup-node@v4
         with:
-          node-version: 16.x
+          node-version: 20.x
           cache: npm
 
       - name: npm ci 🚀
@@ -43,7 +44,7 @@ jobs:
 
     steps:
       - name: Checkout Action
-        uses: actions/checkout@v3
+        uses: actions/checkout@v4
 
       - name: Should add Summary with no action ID - Act
         uses: ./ # Uses an action in the root directory
