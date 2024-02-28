@@ -1,4 +1,4 @@
-import minimatch from 'minimatch';
+import { minimatch } from 'minimatch';
 import Pattern, { PatternType } from './Pattern';
 
 export type PatternOptions = {
